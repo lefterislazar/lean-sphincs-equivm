@@ -30,7 +30,9 @@ open leanSphincs leanSphincs.Spec leanSphincs.Model
 /-! ### The model over Keccak-f[1600]
 
 `keccakF` and `run` are those of upstream's `formal/Tests/Spec.lean` (`Tests.Spec.keccakF`,
-`Tests.Spec.run`), which its known-answer tests run the scheme with. -/
+`Tests.Spec.run`), which its known-answer tests run the scheme with. They are copied, not
+imported: EquiVM's `Tests` library (glob `Tests.+`) claims every module under `Tests`, so
+upstream's `Tests.Spec` cannot be imported next to EquiVM. -/
 
 /-- The model's oracles answered by Keccak-f[1600] (no coin and no inverse call is made). -/
 def keccakF : QueryImpl RandomPermutationOracles Id

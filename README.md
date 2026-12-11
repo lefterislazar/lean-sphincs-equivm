@@ -1,10 +1,10 @@
 # leanSPHINCS verifier: the bytecode against the model (in progress)
 
-A machine-checked proof, with [EquiVM](https://github.com/argotorg/EquiVM), that the EVM
+A machine-checked proof, with [EquiVM](https://github.com/argotorg/EquiVM) (its `lean-4.36` branch, [lefterislazar/EquiVM](https://github.com/lefterislazar/EquiVM/tree/lean-4.36)), that the EVM
 verifier of [leanSPHINCS](https://github.com/ethereum/lean-sphincs) computes what that
 repository's Lean specification of the scheme says.
 
-**Status: ready to prove, nothing proved yet.** The bytecode is pinned, the model is ported, the
+**Status: ready to prove, nothing proved yet.** The bytecode is pinned, the model is upstream's, the
 theorem is stated and assembled from six stubs (`sorry`), and the bytecode agrees with the
 statement on 93 test calls. [LeanSphincs/HANDOFF.md](LeanSphincs/HANDOFF.md) is the starting
 point of the proof.
@@ -19,7 +19,8 @@ and the tree paths unrolled.
 The bytecode here is that contract compiled as upstream's `evm/foundry.toml` says: solc 0.8.39,
 via-IR, optimizer with 1,000,000 runs, EVM version `cancun`. The runtime code is 11,535 bytes
 and the creation code 11,561, both byte-identical to what `forge build` gives on upstream's
-`evm/`. The sources are those of the commit in `LeanSphincs/contracts/lean-sphincs/COMMIT`.
+`evm/`. The sources are those of the commit `lakefile.toml` pins for upstream, read from its checkout
+in `.lake/packages/leansphincs/` (`LeanSphincs/sources.sha256` has their hashes).
 
 ## The model
 
@@ -27,10 +28,11 @@ Upstream's specification of the scheme, `formal/Scheme/Spec.lean`: the one its s
 is about. Its `verify` is a computation that calls a permutation, and the theorem runs it over
 Keccak-f[1600].
 
-Upstream is on Lean 4.36 and EquiVM on Lean 4.29, so [formal/](formal/) has a port of the files
-that define the scheme. A script writes it from the pinned upstream files, and
-[formal/README.md](formal/README.md) lists what differs: the module headers, the paths of
-imports, and one line of a definition the scheme does not use.
+The model is not copied: `lakefile.toml` requires upstream's `formal/` package (`leansphincs`) at
+the commit of the contract, and the proof imports its modules (`Scheme.Spec`) on Lean 4.36, the
+toolchain of both upstream and EquiVM's `lean-4.36` branch. The one copy is `keccakF` and `run` in
+`LeanSphincs/Call.lean`, which upstream defines in its tests: EquiVM's `Tests` library claims every
+module under `Tests`, so upstream's `Tests.Spec` cannot be imported here.
 
 ## The theorem
 
@@ -58,7 +60,6 @@ the runtime code.
 
 | Path | Content |
 |---|---|
-| `formal/` | the model: upstream's scheme, ported; `port.py` writes it from `formal/upstream/`, the pinned originals |
 | `LeanSphincs/Call.lean` | a call of the verifier according to the model |
 | `LeanSphincs/BytecodeModel.lean` | the theorem, from the stubs |
 | `LeanSphincs/Entry.lean`, `Body.lean`, `KeccakBridge.lean`, `Constructor.lean` | the stubs |
@@ -68,7 +69,6 @@ the runtime code.
 | `LeanSphincs/Bytecode.lean`, `CreationBytecode.lean`, `Selectors.lean`, `RuntimeBlocks_*.lean`, `CreationBlocks_*.lean` | generated: the bytecode, its disassembly and its block summaries |
 | `LeanSphincs/LeanSphincs.report.md` | the bytecode report: blocks, routines, source positions |
 | `LeanSphincs/runtime.hex`, `creation.hex`, `LeanSphincs.*.json`, `sources.sha256` | the compiler's artifacts |
-| `LeanSphincs/contracts/lean-sphincs/` | the pinned upstream files of the contract, with their paths and licenses |
 
 ## Build
 
@@ -80,10 +80,11 @@ lake build
 ## Checks
 
 ```sh
-python3 formal/port.py --check                        # the model is the port of the pinned files
+(cd LeanSphincs && sha256sum -c sources.sha256)       # the sources and the artifacts are the pinned ones
 python3 .lake/packages/EquiVM/scripts/scaffold.py check \
   --dir LeanSphincs --contract LeanSphincs --module LeanSphincs   # the Lean files are the artifacts
 lake env lean --run LeanSphincs/VectorTest.lean       # the bytecode against the model, 5 minutes
 ```
 
-`lake build Formal` also runs upstream's known-answer tests of the model.
+Upstream's known-answer tests of the model (`formal/Tests/`) run in upstream's repository, with
+`lake build` in its `formal/`.

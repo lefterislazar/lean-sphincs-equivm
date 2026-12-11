@@ -1,6 +1,6 @@
 name = "LeanSphincs"
 version = "0.1.0"
-defaultTargets = ["Formal", "LeanSphincs"]
+defaultTargets = ["LeanSphincs"]
 
 # The proof. The kernel check of a bytecode file recurses once per byte; EquiVM builds its
 # benchmarks with the same stack.
@@ -9,24 +9,18 @@ name = "LeanSphincs"
 globs = ["LeanSphincs.+"]
 weakLeanArgs = ["--tstack=32768"]
 
-# The model: the files of `formal/` of ethereum/lean-sphincs that define the scheme, ported to
-# this toolchain under their upstream module names (`Model.…`, `Scheme.…`). See formal/README.md.
-[[lean_lib]]
-name = "Formal"
-srcDir = "formal"
-roots = ["Model", "Scheme", "ModelTests"]
-globs = ["Model.+", "Scheme.+", "ModelTests.+"]
-leanOptions = { autoImplicit = false, relaxedAutoImplicit = false }
-
 # Stele, the reasoning library and the scaffolding scripts.
 [[require]]
 name = "EquiVM"
-git = "https://github.com/argotorg/EquiVM"
-rev = "main"
+git = "https://github.com/lefterislazar/EquiVM"
+rev = "lean-4.36"
 
-# The model's computations with oracles. Upstream pins a revision for Lean 4.36; this is the last
-# revision for Lean 4.29, on the Mathlib that EquiVM pins.
+# ethereum/lean-sphincs, at the commit the bytecode is compiled from. Its `formal/` package is the
+# model (library `leanSphincs`, modules `Model.…`, `Scheme.…`) and brings its own VCVio, on the
+# Mathlib that EquiVM pins; the checkout, in `.lake/packages/leansphincs/`, also holds the
+# contract's sources (`evm/`), which `LeanSphincs/sources.sha256` pins.
 [[require]]
-name = "VCVio"
-git = "https://github.com/Verified-zkEVM/VCVio.git"
-rev = "2098674ddcd73fa1b8e47b4d8865c934c437654c"
+name = "leansphincs"
+git = "https://github.com/ethereum/lean-sphincs"
+rev = "d5038096b1fd0e4a0654716afdf227162ab6bee2"
+subDir = "formal"
