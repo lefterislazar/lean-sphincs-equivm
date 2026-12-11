@@ -13,8 +13,9 @@ call value `v`, the runtime bytecode of `LeanSphincs.sol`
   `bool` is `leanSphincs.Spec.verify` of upstream's `formal/Scheme/Spec.lean`, over
   Keccak-f[1600], on the key, the message and the signature of the calldata (`Call.accepts`).
 
-The statement is about the EVM (`Ξ`) and the model alone. This file is proved from the three
-stubs of `Entry.lean` and `Body.lean`; `Body.lean` uses the stubs of `KeccakBridge.lean`.
+The statement is about the EVM (`Ξ`) and the model alone. This file joins the traces of
+`Entry.lean` (the dispatch) and `Body.lean` (the function); `Body.lean` relates the EVM's
+`KECCAK256` to the model's through `KeccakBridge.lean`.
 -/
 
 open Ethereum Ethereum.EVM Reasoning.Theory Reasoning.Reach

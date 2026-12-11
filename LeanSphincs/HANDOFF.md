@@ -1,5 +1,11 @@
 # LeanSphincs — hand-off from the scaffolding session
 
+> **The proof is finished.** Every stub of section 1 is proved, and both theorems depend only
+> on `propext`, `Classical.choice` and `Quot.sound`. The proof found no mismatch between the
+> bytecode and the model. `README.md` says what is established and how the proof is organized.
+> This file is the hand-off as the scaffolding session wrote it, kept for its provenance (section
+> 2), its audit of the entry code (section 3) and its map of the body (section 4).
+
 The EVM verifier of [leanSPHINCS](https://github.com/ethereum/lean-sphincs), against the scheme
 as that repository specifies it in Lean. Scaffolded along `Misc/scaffold-prompt.md` of EquiVM
 (`.lake/packages/EquiVM/Misc/`); the proving session follows `Misc/prompt.md`. The target is not
@@ -21,7 +27,7 @@ a call of `verify` or the message has value, and otherwise the `bool` of
 `leanSphincs.Spec.verify`, upstream's specification, run over Keccak-f[1600]. There is no Stele
 specification and no refinement statement: the theorem relates the EVM to the model directly.
 
-`BytecodeModel.lean` proves it from these stubs, the only `sorry`s of the repository:
+`BytecodeModel.lean` proves it from these stubs, the only `sorry`s of the repository at hand-off (all now proved):
 
 | Stub | File | Content |
 |---|---|---|
