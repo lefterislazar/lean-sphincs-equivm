@@ -4,7 +4,7 @@ A machine-checked proof, with [EquiVM](https://github.com/argotorg/EquiVM), that
 verifier of [leanSPHINCS](https://github.com/ethereum/lean-sphincs) computes what that
 repository's Lean specification of the scheme says.
 
-**Status: proved.** Both theorems below are proved with no `sorry` and no axiom beyond Lean's
+**Status: proved.** The three theorems below are proved with no `sorry` and no axiom beyond Lean's
 three (`propext`, `Classical.choice`, `Quot.sound`). The proof uses no `native_decide` and no
 `bv_decide`. Writing the proof found no input on which the bytecode and the model differ.
 
@@ -67,6 +67,37 @@ theorem leanSphincsCreation_deploys {σ σ₀ A I} {g : UInt256} {tail : ByteArr
 
 Followed by any bytes, the creation code either runs out of gas or returns exactly the runtime
 code above. It reverts if it is sent value.
+
+### The contract refines a Solidity-like specification
+
+```lean
+theorem contract_refines :
+    contractRefinement SteleSpec.config leanSphincsCreationBytecode SteleSpec.contract
+```
+
+`SteleSpec.contract` ([LeanSphincs/Spec.lean](LeanSphincs/Spec.lean)) is a compact Stele
+specification of the verifier, written in Solidity syntax: a constructor that rejects value and
+`verify`, with one internal function per function of the model (`adrs`, `th`, `chain`, `wotsPk`,
+`climb`, `forsRoot`, `forsPk`, `verifyLayer`). It has loops and byte strings where the contract's
+assembly unrolls everything into scratch memory, about 130 lines for the contract's 650.
+
+`contractRefinement` is EquiVM's notion of refinement at every supported fork. Deployed from the
+creation code, the contract's every message either runs out of gas or ends as a run of the
+specification does:
+
+- the same return data and the same accounts on success;
+- a revert when the specification reverts, finds no function for the selector, or cannot decode
+  the arguments with solc 0.8's calldata decoder.
+
+The proof goes through the model (`Refinement.lean`): `leanSphincsBytecode_model` gives the
+bytecode's outcome as `Call.call`, and the specification is shown to compute the same thing:
+
+- its decoder accepts the calldata exactly where `Call.decode?` does (`SteleDecode.lean`);
+- each internal function returns the model's value (`SteleFuns.lean`);
+- `verify`'s body returns `Call.accepts` and reverts on value (`SteleVerify.lean`).
+
+Each internal function of the specification thus equals the model's function, which makes it a
+reading aid for the model as well as for the contract.
 
 ### What is trusted
 
@@ -155,6 +186,8 @@ remainder. It sums the digits in SIMD-within-a-register lanes, where the model s
 | `LeanSphincs/Call.lean` | a call of the verifier according to the model: the statement's definitions |
 | `LeanSphincs/BytecodeModel.lean` | `leanSphincsBytecode_model` |
 | `LeanSphincs/Constructor.lean` | `leanSphincsCreation_deploys` |
+| `LeanSphincs/Spec.lean` | the Stele specification `SteleSpec.contract` |
+| `LeanSphincs/Refinement.lean` | `contract_refines`, with `SteleCommon.lean`, `SteleFuns.lean`, `SteleVerify.lean`, `SteleDecode.lean` |
 | `LeanSphincs/Entry.lean`, `Body.lean` | the entry code and the body |
 | `LeanSphincs/TraceMain.lean`, `TraceWots.lean`, `TraceChain.lean`, `TraceFors.lean`, `TracePath.lean` | one trace per routine |
 | `LeanSphincs/Pure.lean`, `KeccakBridge.lean`, `ModelFacts.lean` | the model's side: pure forms, Keccak, list facts |
@@ -176,8 +209,8 @@ lake build
 ## Checks
 
 ```sh
-# The axioms of the two theorems: [propext, Classical.choice, Quot.sound]
-printf 'import LeanSphincs.BytecodeModel\nimport LeanSphincs.Constructor\n#print axioms LeanSphincs.leanSphincsBytecode_model\n#print axioms LeanSphincs.leanSphincsCreation_deploys\n' \
+# The axioms of the three theorems: [propext, Classical.choice, Quot.sound]
+printf 'import LeanSphincs.Refinement\n#print axioms LeanSphincs.leanSphincsBytecode_model\n#print axioms LeanSphincs.leanSphincsCreation_deploys\n#print axioms LeanSphincs.SteleProof.contract_refines\n' \
   | lake env lean --stdin
 grep -rn "sorry\|^axiom\|native_decide\|bv_decide" LeanSphincs/*.lean   # nothing
 
