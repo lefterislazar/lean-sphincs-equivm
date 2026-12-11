@@ -1,0 +1,32 @@
+name = "LeanSphincs"
+version = "0.1.0"
+defaultTargets = ["Formal", "LeanSphincs"]
+
+# The proof. The kernel check of a bytecode file recurses once per byte; EquiVM builds its
+# benchmarks with the same stack.
+[[lean_lib]]
+name = "LeanSphincs"
+globs = ["LeanSphincs.+"]
+weakLeanArgs = ["--tstack=32768"]
+
+# The model: the files of `formal/` of ethereum/lean-sphincs that define the scheme, ported to
+# this toolchain under their upstream module names (`Model.…`, `Scheme.…`). See formal/README.md.
+[[lean_lib]]
+name = "Formal"
+srcDir = "formal"
+roots = ["Model", "Scheme", "ModelTests"]
+globs = ["Model.+", "Scheme.+", "ModelTests.+"]
+leanOptions = { autoImplicit = false, relaxedAutoImplicit = false }
+
+# Stele, the reasoning library and the scaffolding scripts.
+[[require]]
+name = "EquiVM"
+git = "https://github.com/argotorg/EquiVM"
+rev = "main"
+
+# The model's computations with oracles. Upstream pins a revision for Lean 4.36; this is the last
+# revision for Lean 4.29, on the Mathlib that EquiVM pins.
+[[require]]
+name = "VCVio"
+git = "https://github.com/Verified-zkEVM/VCVio.git"
+rev = "2098674ddcd73fa1b8e47b4d8865c934c437654c"
