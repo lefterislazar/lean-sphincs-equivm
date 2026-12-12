@@ -4,6 +4,10 @@ A machine-checked proof, with [EquiVM](https://github.com/argotorg/EquiVM), that
 verifier of [leanSPHINCS](https://github.com/ethereum/lean-sphincs) computes what that
 repository's Lean specification of the scheme says.
 
+This branch proves the verifier of [pull request 90](https://github.com/ethereum/lean-sphincs/pull/90)
+(`sphincs-160`, head `fa413ef`): hash values of 20 bytes, 17 FORS trees, 40 WOTS+C chains with
+digits summing to 375, a 40-byte message and signatures of 6,732 bytes.
+
 **Status: proved.** The three theorems below are proved with no `sorry` and no axiom beyond Lean's
 three (`propext`, `Classical.choice`, `Quot.sound`). The proof uses no `native_decide` and no
 `bv_decide`. Writing the proof found no input on which the bytecode and the model differ.
@@ -36,14 +40,14 @@ the bytecode does one of three things:
 `Call.accepts` ([LeanSphincs/Call.lean](LeanSphincs/Call.lean)) is
 
 ```
-zeros (P.drop 18) && zeros (root.drop 18) && zeros (m1.drop 4) &&
-  leanSphincs.Spec.verify (P.take 18 ++ root.take 18) (m0 ++ m1.take 4) sig
+zeros (P.drop 20) && zeros (root.drop 20) && zeros (m1.drop 8) &&
+  leanSphincs.Spec.verify (P.take 20 ++ root.take 20) (m0 ++ m1.take 8) sig
 ```
 
 It is run over Keccak-f[1600]. `leanSphincs.Spec.verify` is upstream's specification,
 `formal/Scheme/Spec.lean`, imported unchanged from the pinned commit. Upstream's security
-argument is about this same function. The contract packs the 18-byte key halves and the
-36-byte message into `bytes32` words, so the bytes that do not fit must be zero: the verifier
+argument is about this same function. The contract packs the 20-byte key halves and the
+40-byte message into `bytes32` words, so the bytes that do not fit must be zero: the verifier
 returns `false` when one is not.
 
 `Call.decode?` is the decoding the entry code does, written as a definition and kept as part of
@@ -128,8 +132,8 @@ The bytecode here is that contract compiled as upstream's `evm/foundry.toml` say
 - optimizer with 1,000,000 runs;
 - EVM version `cancun`.
 
-The runtime code is 11,535 bytes and the creation code 11,561. Both are byte-identical to what
-`forge build` gives on upstream's `evm/`. The sources are those of the commit that
+The runtime code is 11,775 bytes and the creation code 11,801. They were compiled with solc 0.8.39
+and the settings of upstream's `evm/foundry.toml`, the settings `forge build` uses. The sources are those of the commit that
 `lakefile.toml` pins for upstream, read from its checkout in `.lake/packages/leansphincs/`;
 `LeanSphincs/sources.sha256` has their hashes.
 
@@ -154,22 +158,22 @@ bytecode.
 
 | Piece | File | What it shows |
 |---|---|---|
-| Entry (pcs 0–168) | `Entry.lean` | The run reverts when `Call.decode?` is `none`. Otherwise it reaches the body at pc 10469 with the five arguments on the stack. |
-| Body (pcs 169–11480) | `Body.lean`, `TraceMain.lean` | From the body's entry, the run returns `Call.output (Call.accepts a)`. |
+| Entry (pcs 0–168) | `Entry.lean` | The run reverts when `Call.decode?` is `none`. Otherwise it reaches the body at pc 10713 with the five arguments on the stack. |
+| Body (pcs 169–11720) | `Body.lean`, `TraceMain.lean` | From the body's entry, the run returns `Call.output (Call.accepts a)`. |
 | Keccak | `KeccakBridge.lean` | The model's Keccak-256 is evmlean's `KEC`. |
 | Constructor | `Constructor.lean` | The creation code returns the runtime code. |
 
 The body has a main part and five routines. Each routine has its own trace, stated over what the
-memory holds (`memHas`) and the 18 bytes that count in a hash word (`wrep`), and concluding with
+memory holds (`memHas`) and the 20 bytes that count in a hash word (`wrep`), and concluding with
 the model's value:
 
 | Routine | File | Model counterpart |
 |---|---|---|
 | `chain` (16 leaves, 120 unrolled steps) | `TraceChain.lean` | `Spec.chain` |
-| `wots` (digit sum in lanes, then 36 chains) | `TraceWots.lean`, `Swar.lean` | `Spec.wotsPkFromSig` |
+| `wots` (digit sum in lanes, then 40 chains) | `TraceWots.lean`, `Swar.lean` | `Spec.wotsPkFromSig` |
 | `fors` (leaf, then 10 levels) | `TraceFors.lean` | one tree of `Spec.forsPkFromSig`: `Spec.climb` over `Spec.forsNode` |
 | `path5`, `path18` | `TracePath.lean` | `Spec.climb` over `Spec.treeNode` |
-| main: digest, 16 × `fors`, FORS key, 3 layers, verdict | `TraceMain.lean` (`main_spec`) | `Spec.digest`, `Spec.forsPkFromSig`, `Spec.verify` |
+| main: digest, 17 × `fors`, FORS key, 3 layers, verdict | `TraceMain.lean` (`main_spec`) | `Spec.digest`, `Spec.forsPkFromSig`, `Spec.verify` |
 
 `Pure.lean` gives each function of the model that `verify` uses a pure form (`run_verify`), with
 the Keccak bridge as the only fact about the permutation. In this pure form, no trace mentions
@@ -193,7 +197,7 @@ remainder. It sums the digits in SIMD-within-a-register lanes, where the model s
 | `LeanSphincs/Pure.lean`, `KeccakBridge.lean`, `ModelFacts.lean` | the model's side: pure forms, Keccak, list facts |
 | `LeanSphincs/Bytes.lean`, `Common.lean`, `HashMem.lean`, `Swar.lean` | contract-independent facts about words, bytes, memory and lane sums |
 | `LeanSphincs/BytecodeFacts.lean` | the import point of the bytecode and its block summaries |
-| `LeanSphincs/VectorTest.lean`, `vectors/` | the bytecode against the model on 93 test calls |
+| `LeanSphincs/VectorTest.lean`, `vectors/` | the bytecode against the model on 96 test calls |
 | `LeanSphincs/HANDOFF.md` | provenance, the audit of the bytecode, and the plan the proof followed |
 | `LeanSphincs/Bytecode.lean`, `CreationBytecode.lean`, `Selectors.lean`, `RuntimeBlocks_*.lean`, `CreationBlocks_*.lean` | generated: the bytecode, its disassembly and its block summaries |
 | `LeanSphincs/LeanSphincs.report.md` | the bytecode report: blocks, routines, source positions |

@@ -10,8 +10,8 @@ message to the contract does according to it, in three steps:
 * `run`: the model over Keccak-f[1600], the permutation of the EVM's `KECCAK256`;
 * `decode?`: the arguments of `verify(bytes32 P, bytes32 root, bytes32 m0, bytes32 m1, bytes sig)`
   in the calldata, where the bytecode does not revert;
-* `accepts`: the word the bytecode returns for them, `Spec.verify` of the 36-byte key, the
-  36-byte message and the signature, and `false` when a byte that must be zero is not.
+* `accepts`: the word the bytecode returns for them, `Spec.verify` of the 40-byte key, the
+  40-byte message and the signature, and `false` when a byte that must be zero is not.
 
 `call` composes them and `output` is the return data. Nothing here mentions the EVM: the file
 imports the model only, and `BytecodeModel.lean` states the theorem that links the two.
@@ -86,7 +86,7 @@ def decode? (value : ℕ) (cd : ByteArray) : Option Args :=
 def zeros (x : Bytes) : Bool := x.all (· == 0)
 
 /-- What the bytecode returns for decoded arguments. The public key is the first `N` bytes of
-`P` and of `root`, the message `m0` and the first 4 bytes of `m1`; the bytes after them must be
+`P` and of `root`, the message `m0` and the first 8 bytes of `m1`; the bytes after them must be
 zero, and then the answer is the model's. A signature of another length than `SIG` is refused by
 `Spec.verify` itself. -/
 def accepts (a : Args) : Bool :=

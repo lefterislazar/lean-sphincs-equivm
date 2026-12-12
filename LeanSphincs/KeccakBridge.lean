@@ -363,7 +363,7 @@ theorem run_keccak256 (data : Spec.Bytes) :
 /-- The bytes `0, 1, …, n - 1`, modulo `256`. -/
 private def ramp (n : ℕ) : List UInt8 := (List.range n).map Nat.toUInt8
 
-#guard [0, 1, 3, 58, 62, 76, 132, 135, 136, 137, 271, 272, 273, 328, 400].all fun n ↦
+#guard [0, 1, 3, 62, 82, 104, 120, 135, 136, 137, 271, 272, 273, 382, 400].all fun n ↦
   Keccak.digestBytes (Keccak.keccak256 (ramp n)) = (Ethereum.KEC ⟨(ramp n).toArray⟩).toList ∧
   Call.run (Spec.keccak256 (ramp n)) = (Ethereum.KEC ⟨(ramp n).toArray⟩).toList
 

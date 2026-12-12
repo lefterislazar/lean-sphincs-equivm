@@ -24,9 +24,9 @@ open leanSphincsCreationBlocks
 
 set_option linter.deprecated false
 
-theorem creation_size : leanSphincsCreationBytecode.size = 11561 := by decide +kernel
+theorem creation_size : leanSphincsCreationBytecode.size = 11801 := by decide +kernel
 
-theorem runtime_size : leanSphincsBytecode.size = 11535 := by decide +kernel
+theorem runtime_size : leanSphincsBytecode.size = 11775 := by decide +kernel
 
 /-- The runtime code is the creation code from byte 26 on. -/
 theorem creation_runtime_list :
@@ -38,7 +38,7 @@ theorem mb_eq_data (m : ByteArray) (i : ℕ) : mb m i = m.data.toList.getD i 0 :
 
 /-- What `RETURN` hands back: the 11,535 bytes `CODECOPY` put at 128. -/
 theorem copied_eq (tail mem : ByteArray) :
-    ((leanSphincsCreationBytecode ++ tail).write 26 mem 128 11535).readWithPadding 128 11535 =
+    ((leanSphincsCreationBytecode ++ tail).write 26 mem 128 11775).readWithPadding 128 11775 =
       leanSphincsBytecode := by
   apply byteArray_ext_mb (by rw [readWithPadding_size, runtime_size])
   intro j hj
@@ -61,7 +61,7 @@ theorem leanSphincsCreation_deploys {σ σ₀ A I} {g : UInt256} {tail : ByteArr
   by_cases hw : I.weiValue = UInt256.ofNat 0
   · rw [if_pos hw]
     have r := leanSphincsCreation_block_10 (by simp) (leanSphincsCreation_block_0_fallthrough (by simp) hw h0)
-    rw [show (UInt256.ofNat 26).toNat = 26 from rfl, show (UInt256.ofNat 11535).toNat = 11535 from rfl,
+    rw [show (UInt256.ofNat 26).toNat = 26 from rfl, show (UInt256.ofNat 11775).toNat = 11775 from rfl,
       show (UInt256.ofNat 128).toNat = 128 from rfl, copied_eq] at r
     rcases r with hoog | ⟨s, hX, hsacc⟩
     · exact .inl (Xi_error_of_X (g := g) (by rw [← hcode] at hoog; exact hoog))

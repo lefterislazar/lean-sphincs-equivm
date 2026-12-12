@@ -4,7 +4,7 @@ import LeanSphincs.Entry
 /-!
 # LeanSphincs: main
 
-The main part of the body (pcs 10469 to 11480): the digest, the 16 calls of `fors` and the hash of
+The main part of the body (pcs 10713 to 11720): the digest, the 17 calls of `fors` and the hash of
 their roots, then on each of the three layers `wots` and a path, and the verdict. `main_spec`
 says that the run returns `Call.output` of the model's verdict, `verifyP`, with the bytes that
 must be zero.
@@ -125,102 +125,102 @@ open leanSphincsBlocks
 /-- The memory hashed for the digest: `R`, `P`, `root`, the frame and the message. -/
 def dmem (PW RW M0W M1W off : UInt256) (cd m : ByteArray) : ByteArray :=
   M1W.toByteArray.write 0 (M0W.toByteArray.write 0
-    ((UInt256.ofNat 35399355363063220224258851329324649089439523045592851825953031274988909573168).toByteArray.write 0
-    ((UInt256.ofNat 71422004411879683261642873659165659602803268311349049198266700507407003952).toByteArray.write 0
+    ((UInt256.ofNat 32551368986755228010810328642816484808539626971018708787830603385720012800).toByteArray.write 0
     (RW.toByteArray.write 0 (PW.toByteArray.write 0
     ((uInt256OfByteArray (cd.readBytes off.toNat 32)).toByteArray.write 0 m (⟨0⟩ : UInt256).toNat 32)
-    (UInt256.ofNat 18).toNat 32) (UInt256.ofNat 36).toNat 32) (UInt256.ofNat 54).toNat 32) (UInt256.ofNat 64).toNat 32)
-    (UInt256.ofNat 96).toNat 32) (UInt256.ofNat 128).toNat 32
+    (UInt256.ofNat 20).toNat 32) (UInt256.ofNat 40).toNat 32) (UInt256.ofNat 60).toNat 32)
+    (UInt256.ofNat 80).toNat 32) (UInt256.ofNat 112).toNat 32
 
 /-- The digest word. -/
 def dword (PW RW M0W M1W off : UInt256) (cd m : ByteArray) : UInt256 :=
-  keccakWord (⟨0⟩ : UInt256) (UInt256.ofNat 132) (dmem PW RW M0W M1W off cd m)
+  keccakWord (⟨0⟩ : UInt256) (UInt256.ofNat 120) (dmem PW RW M0W M1W off cd m)
 
-/-- `P[8:18]` as the top 10 bytes of a word. -/
+/-- `P[10:20]` as the top 10 bytes of a word. -/
 def wP (PW : UInt256) : UInt256 :=
-  UInt256.land (UInt256.shiftLeft PW (UInt256.ofNat 64))
+  UInt256.land (UInt256.shiftLeft PW (UInt256.ofNat 80))
     (UInt256.ofNat 115792089237316195423570889227716603735216337268951367145133607836717993164800)
 
-/-- The address word of layer 0 without its key pair: `P[8:18]` and the tree. -/
+/-- The address word of layer 0 without its key pair: `P[10:20]` and the tree. -/
 def wT0 (PW D : UInt256) : UInt256 :=
-  UInt256.lor (wP PW) (UInt256.land (UInt256.shiftLeft D (UInt256.ofNat 32))
+  UInt256.lor (wP PW) (UInt256.land (UInt256.shiftLeft D (UInt256.ofNat 48))
     (UInt256.ofNat 170141163178059628080016879768632819712))
 
-/-- The address word of layer 0: `P[8:18]`, the tree and the key pair. -/
+/-- The address word of layer 0: `P[10:20]`, the tree and the key pair. -/
 def wA0 (PW D : UInt256) : UInt256 :=
-  UInt256.lor (wT0 PW D) (UInt256.land D (UInt256.ofNat 571849066284996100096))
+  UInt256.lor (wT0 PW D) (UInt256.land (UInt256.shiftLeft D (UInt256.ofNat 16)) (UInt256.ofNat 571849066284996100096))
 
 set_option maxHeartbeats 4000000 in
 /-- Main, from its entry to the first call of `fors`. -/
 theorem main_start {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256}
     {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {PW RW M0W M1W off len : UInt256} {R : List UInt256}
-    (hR : R.length + 40 ≤ 1024) (hlen : UInt256.sub (UInt256.ofNat 5646) len = UInt256.ofNat 0)
-    (h : RD fork leanSphincsBytecode ee g s0 (UInt256.ofNat 10469) (PW :: RW :: M0W :: M1W :: off :: len :: R) mem aw rdata σ k C) :
+    (hR : R.length + 40 ≤ 1024) (hlen : UInt256.sub (UInt256.ofNat 6732) len = UInt256.ofNat 0)
+    (h : RD fork leanSphincsBytecode ee g s0 (UInt256.ofNat 10713) (PW :: RW :: M0W :: M1W :: off :: len :: R) mem aw rdata σ k C) :
     ∃ aw k C, RD fork leanSphincsBytecode ee g s0 (UInt256.ofNat 169)
       (UInt256.shiftRight (dword PW RW M0W M1W off ee.calldata mem) (UInt256.ofNat 246) ::
         UInt256.lor (wA0 PW (dword PW RW M0W M1W off ee.calldata mem)) (UInt256.ofNat (3 * 2 ^ 96)) ::
-        (off + UInt256.ofNat 18) :: UInt256.ofNat 10818 :: off :: UInt256.ofNat 2988 :: UInt256.ofNat 1023 ::
+        (off + UInt256.ofNat 20) :: UInt256.ofNat 11029 :: off :: UInt256.ofNat 3540 :: UInt256.ofNat 1023 ::
         UInt256.lor (wA0 PW (dword PW RW M0W M1W off ee.calldata mem)) (UInt256.ofNat (3 * 2 ^ 96)) ::
-        dword PW RW M0W M1W off ee.calldata mem :: UInt256.ofNat 11221 ::
-        wA0 PW (dword PW RW M0W M1W off ee.calldata mem) :: UInt256.ofNat 11242 :: UInt256.ofNat (2 * 2 ^ 96) ::
-        wT0 PW (dword PW RW M0W M1W off ee.calldata mem) :: UInt256.ofNat 11264 :: UInt256.ofNat 11390 ::
-        UInt256.ofNat 11445 :: UInt256.ofNat (2 * 2 ^ 168 + 2 * 2 ^ 96) :: UInt256.ofNat 5322 :: UInt256.ofNat 262143 ::
-        wP PW :: dword PW RW M0W M1W off ee.calldata mem :: off :: UInt256.ofNat 11460 :: PW ::
-        UInt256.ofNat 115792089237316195423570985008687907853269979473343705504629955477416800419840 :: RW :: M1W :: R)
+        dword PW RW M0W M1W off ee.calldata mem :: UInt256.ofNat 11461 ::
+        wA0 PW (dword PW RW M0W M1W off ee.calldata mem) :: UInt256.ofNat 11482 :: UInt256.ofNat (2 * 2 ^ 96) ::
+        wT0 PW (dword PW RW M0W M1W off ee.calldata mem) :: UInt256.ofNat 11504 :: UInt256.ofNat 11630 ::
+        UInt256.ofNat 11685 :: UInt256.ofNat (2 * 2 ^ 168 + 2 * 2 ^ 96) :: UInt256.ofNat 6372 :: UInt256.ofNat 262143 ::
+        wP PW :: dword PW RW M0W M1W off ee.calldata mem :: off :: UInt256.ofNat 11700 :: PW ::
+        UInt256.ofNat 115792089237316195423570985008687907853269984665561335876943319670319585689600 :: RW :: M1W :: R)
       ((UInt256.lor (wA0 PW (dword PW RW M0W M1W off ee.calldata mem)) (UInt256.ofNat (4 * 2 ^ 96))).toByteArray.write 0
         (PW.toByteArray.write 0 (PW.toByteArray.write 0 (dmem PW RW M0W M1W off ee.calldata mem) (⟨0⟩ : UInt256).toNat 32)
-          (UInt256.ofNat 96).toNat 32) (UInt256.ofNat 104).toNat 32) aw rdata σ k C := by
-  obtain ⟨_, _, _, r1⟩ := leanSphincs_block_10469_fallthrough_packed (by simp; omega) hlen h
-  obtain ⟨_, _, _, r2⟩ := leanSphincs_block_10483_packed (by simp [leanSphincs_block_10469_fallthrough_stack]; omega) r1
-  obtain ⟨_, _, _, r3⟩ := leanSphincs_block_10774_packed (by simp [leanSphincs_block_10483_stack]; omega) r2
+          (UInt256.ofNat 96).toNat 32) (UInt256.ofNat 106).toNat 32) aw rdata σ k C := by
+  obtain ⟨_, _, _, r1⟩ := leanSphincs_block_10713_fallthrough_packed (by simp; omega) hlen h
+  obtain ⟨_, _, _, r2⟩ := leanSphincs_block_10727_packed (by simp [leanSphincs_block_10713_fallthrough_stack]; omega) r1
+  obtain ⟨_, _, _, r3⟩ := leanSphincs_block_10986_packed (by simp [leanSphincs_block_10727_stack]; omega) r2
   exact ⟨_, _, _, r3⟩
 
 
-/-- The return addresses of the 16 calls of `fors`. -/
-def fpc (c : ℕ) : ℕ := [10818, 10844, 10871, 10898, 10925, 10952, 10979, 11006, 11034, 11062, 11090, 11118, 11146, 11174, 11202, 11221].getD c 0
+/-- The return addresses of the 17 calls of `fors`. -/
+def fpc (c : ℕ) : ℕ := [11029, 11055, 11082, 11109, 11136, 11163, 11190, 11218, 11246, 11274, 11302, 11330, 11358, 11386, 11414, 11442, 11461].getD c 0
 
 /-- The first argument of call `c` of `fors`: `c·1024` and the `c`-th index of the digest. -/
 def tc (c : ℕ) (D : UInt256) : UInt256 :=
   UInt256.lor (UInt256.ofNat (c * 1024)) (UInt256.land (UInt256.shiftRight D (UInt256.ofNat (246 - 10 * c))) (UInt256.ofNat 1023))
 
 set_option maxHeartbeats 4000000 in
-/-- The blocks between calls `c - 1` and `c` of `fors`, for `c` from 1 to 14: they store root `c - 1`. -/
+/-- The blocks between calls `c - 1` and `c` of `fors`, for `c` from 1 to 15: they store root `c - 1`. -/
 theorem fors_block {ee : ExecutionEnv} {g : Sat256} {s0 : State} {m : ByteArray} {aw : UInt256}
     {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {w off fb D : UInt256} {R : List UInt256}
-    (c : ℕ) (hc1 : 1 ≤ c) (hc2 : c ≤ 14) (hR : R.length + 16 ≤ 1024)
+    (c : ℕ) (hc1 : 1 ≤ c) (hc2 : c ≤ 15) (hR : R.length + 16 ≤ 1024)
     (h : RD fork leanSphincsBytecode ee g s0 (UInt256.ofNat (fpc (c - 1)))
-      (w :: off :: UInt256.ofNat 2988 :: UInt256.ofNat 1023 :: fb :: D :: R) m aw rdata σ k C) :
+      (w :: off :: UInt256.ofNat 3540 :: UInt256.ofNat 1023 :: fb :: D :: R) m aw rdata σ k C) :
     ∃ aw k C, RD fork leanSphincsBytecode ee g s0 (UInt256.ofNat 169)
-      (tc c D :: fb :: (off + UInt256.ofNat (18 + 198 * c)) :: UInt256.ofNat (fpc c) ::
-        off :: UInt256.ofNat 2988 :: UInt256.ofNat 1023 :: fb :: D :: R)
-      (w.toByteArray.write 0 m (UInt256.ofNat (136 + 18 * (c - 1))).toNat 32) aw rdata σ k C := by
+      (tc c D :: fb :: (off + UInt256.ofNat (20 + 220 * c)) :: UInt256.ofNat (fpc c) ::
+        off :: UInt256.ofNat 3540 :: UInt256.ofNat 1023 :: fb :: D :: R)
+      (w.toByteArray.write 0 m (UInt256.ofNat (138 + 20 * (c - 1))).toNat 32) aw rdata σ k C := by
   interval_cases c
-  · exact leanSphincs_block_10818_packed (by simp; omega) h
-  · exact leanSphincs_block_10844_packed (by simp; omega) h
-  · exact leanSphincs_block_10871_packed (by simp; omega) h
-  · exact leanSphincs_block_10898_packed (by simp; omega) h
-  · exact leanSphincs_block_10925_packed (by simp; omega) h
-  · exact leanSphincs_block_10952_packed (by simp; omega) h
-  · exact leanSphincs_block_10979_packed (by simp; omega) h
-  · exact leanSphincs_block_11006_packed (by simp; omega) h
-  · exact leanSphincs_block_11034_packed (by simp; omega) h
-  · exact leanSphincs_block_11062_packed (by simp; omega) h
-  · exact leanSphincs_block_11090_packed (by simp; omega) h
-  · exact leanSphincs_block_11118_packed (by simp; omega) h
-  · exact leanSphincs_block_11146_packed (by simp; omega) h
-  · exact leanSphincs_block_11174_packed (by simp; omega) h
+  · exact leanSphincs_block_11029_packed (by simp; omega) h
+  · exact leanSphincs_block_11055_packed (by simp; omega) h
+  · exact leanSphincs_block_11082_packed (by simp; omega) h
+  · exact leanSphincs_block_11109_packed (by simp; omega) h
+  · exact leanSphincs_block_11136_packed (by simp; omega) h
+  · exact leanSphincs_block_11163_packed (by simp; omega) h
+  · exact leanSphincs_block_11190_packed (by simp; omega) h
+  · exact leanSphincs_block_11218_packed (by simp; omega) h
+  · exact leanSphincs_block_11246_packed (by simp; omega) h
+  · exact leanSphincs_block_11274_packed (by simp; omega) h
+  · exact leanSphincs_block_11302_packed (by simp; omega) h
+  · exact leanSphincs_block_11330_packed (by simp; omega) h
+  · exact leanSphincs_block_11358_packed (by simp; omega) h
+  · exact leanSphincs_block_11386_packed (by simp; omega) h
+  · exact leanSphincs_block_11414_packed (by simp; omega) h
 
 set_option maxHeartbeats 4000000 in
-/-- The block before the last call of `fors`: it stores root 14. -/
-theorem fors_block15 {ee : ExecutionEnv} {g : Sat256} {s0 : State} {m : ByteArray} {aw : UInt256}
+/-- The block before the last call of `fors`: it stores root 15. -/
+theorem fors_block16 {ee : ExecutionEnv} {g : Sat256} {s0 : State} {m : ByteArray} {aw : UInt256}
     {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {w off fb D : UInt256} {R : List UInt256}
     (hR : R.length + 16 ≤ 1024)
-    (h : RD fork leanSphincsBytecode ee g s0 (UInt256.ofNat (fpc 14))
-      (w :: off :: UInt256.ofNat 2988 :: UInt256.ofNat 1023 :: fb :: D :: R) m aw rdata σ k C) :
+    (h : RD fork leanSphincsBytecode ee g s0 (UInt256.ofNat (fpc 15))
+      (w :: off :: UInt256.ofNat 3540 :: UInt256.ofNat 1023 :: fb :: D :: R) m aw rdata σ k C) :
     ∃ aw k C, RD fork leanSphincsBytecode ee g s0 (UInt256.ofNat 169)
-      (tc 15 D :: fb :: (off + UInt256.ofNat (18 + 198 * 15)) :: R)
-      (w.toByteArray.write 0 m (UInt256.ofNat (136 + 18 * 14)).toNat 32) aw rdata σ k C :=
-  leanSphincs_block_11202_packed (by simp; omega) h
+      (tc 16 D :: fb :: (off + UInt256.ofNat (20 + 220 * 16)) :: R)
+      (w.toByteArray.write 0 m (UInt256.ofNat (138 + 20 * 15)).toNat 32) aw rdata σ k C :=
+  leanSphincs_block_11442_packed (by simp; omega) h
 
 
 /-! ### The fields of the address words -/
@@ -280,14 +280,14 @@ theorem toNat_mid (L : List UInt8) (a n : ℕ) (h : a + n ≤ L.length) :
     Nat.div_eq_of_lt (by have := toNat_lt (L.drop (a + n)); rwa [hd] at this), Nat.zero_add, Nat.add_comm,
     Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt (by have := toNat_lt ((L.drop a).take n); rwa [hm] at this)]
 
-/-- `P[8:18]` in its word. -/
+/-- `P[10:20]` in its word. -/
 theorem wP_toNat {PW : UInt256} {Pb : List UInt8} (h : wb32 PW Pb) :
-    (wP PW).toNat = Spec.toNat ((Pb.take 18).drop 8) * 2 ^ 176 := by
+    (wP PW).toNat = Spec.toNat ((Pb.take 20).drop 10) * 2 ^ 176 := by
   have hl := h.1
   unfold wP
   rw [show (115792089237316195423570889227716603735216337268951367145133607836717993164800 : ℕ) = (2 ^ 80 - 1) * 2 ^ 176 by norm_num,
-    f_shl PW 64 80 176 (by norm_num) (by norm_num) (by norm_num), toNat_of_wb32 h, List.drop_take,
-    toNat_mid Pb 8 10 (by omega), hl]
+    f_shl PW 80 80 176 (by norm_num) (by norm_num) (by norm_num), toNat_of_wb32 h, List.drop_take,
+    toNat_mid Pb 10 10 (by omega), hl]
   norm_num
 
 
@@ -299,73 +299,73 @@ local macro "words_tac" : tactic => `(tactic| (
   simp only [u_lor, wP_toNat hP, zero_mul, one_mul, Nat.or_zero, Nat.zero_or]
   try ac_rfl))
 
-theorem X_len (hP : wb32 PW Pb) : ((Pb.take 18).drop 8).length = 10 := by
+theorem X_len (hP : wb32 PW Pb) : ((Pb.take 20).drop 10).length = 10 := by
   have := hP.1; simp; omega
 
 theorem wT0_wb32 (hP : wb32 PW Pb) :
-    wb32 (wT0 PW D) ((Pb.take 18).drop 8 ++ adrs 0 (D.toNat / 2 ^ 72 % 2 ^ 23) CHAIN 0) := by
+    wb32 (wT0 PW D) ((Pb.take 20).drop 10 ++ adrs 0 (D.toNat / 2 ^ 56 % 2 ^ 23) CHAIN 0) := by
   refine wb32_of_toNat (by simp [X_len hP, adrs_length]) ?_
   rw [adrs_or _ (X_len hP) _ _ _ _ _ _ (by norm_num) (by omega) (by norm_num [CHAIN]) (by norm_num) (by norm_num) (by norm_num)]
   unfold wT0
   rw [show (170141163178059628080016879768632819712 : ℕ) = (2 ^ 23 - 1) * 2 ^ 104 by norm_num,
-    u_lor, f_shl D 32 23 104 (by norm_num) (by norm_num) (by norm_num), wP_toNat hP]
+    u_lor, f_shl D 48 23 104 (by norm_num) (by norm_num) (by norm_num), wP_toNat hP]
   simp [CHAIN]
 
 theorem wA0_wb32 (hP : wb32 PW Pb) :
-    wb32 (wA0 PW D) ((Pb.take 18).drop 8 ++ adrs 0 (D.toNat / 2 ^ 72 % 2 ^ 23) CHAIN (D.toNat / 2 ^ 64 % 2 ^ 5)) := by
+    wb32 (wA0 PW D) ((Pb.take 20).drop 10 ++ adrs 0 (D.toNat / 2 ^ 56 % 2 ^ 23) CHAIN (D.toNat / 2 ^ 48 % 2 ^ 5)) := by
   refine wb32_of_toNat (by simp [X_len hP, adrs_length]) ?_
   rw [adrs_or _ (X_len hP) _ _ _ _ _ _ (by norm_num) (by omega) (by norm_num [CHAIN]) (by omega) (by norm_num) (by norm_num)]
   unfold wA0 wT0
   rw [show (170141163178059628080016879768632819712 : ℕ) = (2 ^ 23 - 1) * 2 ^ 104 by norm_num,
     show (571849066284996100096 : ℕ) = (2 ^ 5 - 1) * 2 ^ 64 by norm_num,
-    u_lor, u_lor, f_shl D 32 23 104 (by norm_num) (by norm_num) (by norm_num), f_id D 5 64 (by norm_num), wP_toNat hP]
+    u_lor, u_lor, f_shl D 48 23 104 (by norm_num) (by norm_num) (by norm_num), f_shl D 16 5 64 (by norm_num) (by norm_num) (by norm_num), wP_toNat hP]
   simp [CHAIN]
 
 theorem wA1_wb32 (hP : wb32 PW Pb) :
     wb32 (UInt256.lor (UInt256.lor (UInt256.lor (wP PW)
-        (UInt256.land (UInt256.shiftLeft D (UInt256.ofNat 27)) (UInt256.ofNat 5316891700730059839944804293870092288)))
-        (UInt256.land (UInt256.shiftRight D (UInt256.ofNat 8)) (UInt256.ofNat 571849066284996100096)))
+        (UInt256.land (UInt256.shiftLeft D (UInt256.ofNat 43)) (UInt256.ofNat 5316891700730059839944804293870092288)))
+        (UInt256.land (UInt256.shiftLeft D (UInt256.ofNat 8)) (UInt256.ofNat 571849066284996100096)))
         (UInt256.ofNat 374144419156711147060143317175368453031918731001856))
-      ((Pb.take 18).drop 8 ++ adrs 1 (D.toNat / 2 ^ 77 % 2 ^ 18) CHAIN (D.toNat / 2 ^ 72 % 2 ^ 5)) := by
+      ((Pb.take 20).drop 10 ++ adrs 1 (D.toNat / 2 ^ 61 % 2 ^ 18) CHAIN (D.toNat / 2 ^ 56 % 2 ^ 5)) := by
   refine wb32_of_toNat (by simp [X_len hP, adrs_length]) ?_
   rw [adrs_or _ (X_len hP) _ _ _ _ _ _ (by norm_num) (by omega) (by norm_num [CHAIN]) (by omega) (by norm_num) (by norm_num)]
   rw [show (5316891700730059839944804293870092288 : ℕ) = (2 ^ 18 - 1) * 2 ^ 104 by norm_num,
     show (571849066284996100096 : ℕ) = (2 ^ 5 - 1) * 2 ^ 64 by norm_num,
     show (374144419156711147060143317175368453031918731001856 : ℕ) = 1 * 2 ^ 168 by norm_num,
-    u_lor, u_lor, u_lor, f_shl D 27 18 104 (by norm_num) (by norm_num) (by norm_num),
-    f_shr D 8 5 64 (by norm_num) (by norm_num), wP_toNat hP, lit_toNat _ (by norm_num)]
-  simp only [CHAIN, zero_mul, Nat.or_zero, show 104 - 27 = 77 from rfl, show 8 + 64 = 72 from rfl]
+    u_lor, u_lor, u_lor, f_shl D 43 18 104 (by norm_num) (by norm_num) (by norm_num),
+    f_shl D 8 5 64 (by norm_num) (by norm_num) (by norm_num), wP_toNat hP, lit_toNat _ (by norm_num)]
+  simp only [CHAIN, zero_mul, Nat.or_zero, show 104 - 43 = 61 from rfl, show 64 - 8 = 56 from rfl]
   ac_rfl
 
 theorem wT1_wb32 (hP : wb32 PW Pb) :
     wb32 (UInt256.lor (UInt256.lor (wP PW)
-        (UInt256.land (UInt256.shiftLeft D (UInt256.ofNat 27)) (UInt256.ofNat 5316891700730059839944804293870092288)))
+        (UInt256.land (UInt256.shiftLeft D (UInt256.ofNat 43)) (UInt256.ofNat 5316891700730059839944804293870092288)))
         (UInt256.ofNat 374144419156711147060301773500396981707105818902528))
-      ((Pb.take 18).drop 8 ++ adrs 1 (D.toNat / 2 ^ 77 % 2 ^ 18) TREE 0) := by
+      ((Pb.take 20).drop 10 ++ adrs 1 (D.toNat / 2 ^ 61 % 2 ^ 18) TREE 0) := by
   refine wb32_of_toNat (by simp [X_len hP, adrs_length]) ?_
   rw [adrs_or _ (X_len hP) _ _ _ _ _ _ (by norm_num) (by omega) (by norm_num [TREE]) (by norm_num) (by norm_num) (by norm_num)]
   rw [show (5316891700730059839944804293870092288 : ℕ) = (2 ^ 18 - 1) * 2 ^ 104 by norm_num,
     show (374144419156711147060301773500396981707105818902528 : ℕ) = 1 * 2 ^ 168 ||| 2 * 2 ^ 96 by norm_num,
-    u_lor, u_lor, f_shl D 27 18 104 (by norm_num) (by norm_num) (by norm_num), wP_toNat hP, lit_toNat _ (by norm_num)]
-  simp only [TREE, zero_mul, Nat.or_zero, show 104 - 27 = 77 from rfl]
+    u_lor, u_lor, f_shl D 43 18 104 (by norm_num) (by norm_num) (by norm_num), wP_toNat hP, lit_toNat _ (by norm_num)]
+  simp only [TREE, zero_mul, Nat.or_zero, show 104 - 43 = 61 from rfl]
   ac_rfl
 
 theorem wA2_wb32 (hP : wb32 PW Pb) :
     wb32 (UInt256.lor (UInt256.lor (wP PW)
-        (UInt256.land (UInt256.shiftRight D (UInt256.ofNat 13)) (UInt256.ofNat 4835684831714442989273088)))
+        (UInt256.land (UInt256.shiftLeft D (UInt256.ofNat 3)) (UInt256.ofNat 4835684831714442989273088)))
         (UInt256.ofNat 748288838313422294120286634350736906063837462003712))
-      ((Pb.take 18).drop 8 ++ adrs 2 0 CHAIN (D.toNat / 2 ^ 77 % 2 ^ 18)) := by
+      ((Pb.take 20).drop 10 ++ adrs 2 0 CHAIN (D.toNat / 2 ^ 61 % 2 ^ 18)) := by
   refine wb32_of_toNat (by simp [X_len hP, adrs_length]) ?_
   rw [adrs_or _ (X_len hP) _ _ _ _ _ _ (by norm_num) (by norm_num) (by norm_num [CHAIN]) (by omega) (by norm_num) (by norm_num)]
   rw [show (4835684831714442989273088 : ℕ) = (2 ^ 18 - 1) * 2 ^ 64 by norm_num,
     show (748288838313422294120286634350736906063837462003712 : ℕ) = 2 * 2 ^ 168 by norm_num,
-    u_lor, u_lor, f_shr D 13 18 64 (by norm_num) (by norm_num), wP_toNat hP, lit_toNat _ (by norm_num)]
-  simp only [CHAIN, zero_mul, Nat.or_zero, show 13 + 64 = 77 from rfl]
+    u_lor, u_lor, f_shl D 3 18 64 (by norm_num) (by norm_num) (by norm_num), wP_toNat hP, lit_toNat _ (by norm_num)]
+  simp only [CHAIN, zero_mul, Nat.or_zero, show 64 - 3 = 61 from rfl]
   ac_rfl
 
 theorem wT2_wb32 (hP : wb32 PW Pb) :
     wb32 (UInt256.lor (wP PW) (UInt256.ofNat 748288838313422294120445090675765434739024549904384))
-      ((Pb.take 18).drop 8 ++ adrs 2 0 TREE 0) := by
+      ((Pb.take 20).drop 10 ++ adrs 2 0 TREE 0) := by
   refine wb32_of_toNat (by simp [X_len hP, adrs_length]) ?_
   rw [adrs_or _ (X_len hP) _ _ _ _ _ _ (by norm_num) (by norm_num) (by norm_num [TREE]) (by norm_num) (by norm_num) (by norm_num)]
   rw [show (748288838313422294120445090675765434739024549904384 : ℕ) = 2 * 2 ^ 168 ||| 2 * 2 ^ 96 by norm_num,
@@ -378,85 +378,76 @@ end Words
 
 /-! ### The digest -/
 
-theorem frame_hi : wb32 (UInt256.ofNat 35399355363063220224258851329324649089439523045592851825953031274988909573168)
-    (FRAME.drop 10) := by unfold wb32 wbyte; decide +kernel
+theorem frame_w : wb32 (UInt256.ofNat 32551368986755228010810328642816484808539626971018708787830603385720012800)
+    (FRAME ++ List.replicate 12 0) := by unfold wb32 wbyte; decide +kernel
 
-theorem frame_lo : wb32 (UInt256.ofNat 71422004411879683261642873659165659602803268311349049198266700507407003952)
-    (FRAME.take 10 ++ (FRAME.drop 10).take 22) := by unfold wb32 wbyte; decide +kernel
-
-theorem frame_len : FRAME.length = 42 := by decide +kernel
+theorem frame_len : FRAME.length = 20 := by decide +kernel
 
 set_option maxHeartbeats 1000000 in
 /-- What the digest hashes: `R`, `P`, `root`, the frame and the message. -/
 theorem dmem_has {PW RW M0W M1W off : UInt256} {cd m : ByteArray} {Pb Rb M0b M1b sig : List UInt8}
     (hP : wb32 PW Pb) (hRt : wb32 RW Rb) (hM0 : wb32 M0W M0b) (hM1 : wb32 M1W M1b)
-    (hsig : memHas cd off.toNat sig) (hsl : 18 ≤ sig.length) :
-    memHas (dmem PW RW M0W M1W off cd m) 0 (sig.take 18 ++ Pb.take 18 ++ Rb.take 18 ++ FRAME ++ (M0b ++ M1b.take 4)) := by
+    (hsig : memHas cd off.toNat sig) (hsl : 20 ≤ sig.length) :
+    memHas (dmem PW RW M0W M1W off cd m) 0 (sig.take 20 ++ Pb.take 20 ++ Rb.take 20 ++ FRAME ++ (M0b ++ M1b.take 8)) := by
   have l1 := hP.1; have l2 := hRt.1; have l3 := hM0.1; have l4 := hM1.1
   unfold dmem
-  simp only [show (⟨0⟩ : UInt256).toNat = 0 from rfl, show (UInt256.ofNat 18).toNat = 18 from rfl,
-    show (UInt256.ofNat 36).toNat = 36 from rfl, show (UInt256.ofNat 54).toNat = 54 from rfl,
-    show (UInt256.ofNat 64).toNat = 64 from rfl, show (UInt256.ofNat 96).toNat = 96 from rfl,
-    show (UInt256.ofNat 128).toNat = 128 from rfl]
-  have hR18 : wrep (uInt256OfByteArray (cd.readBytes off.toNat 32)) (sig.take 18) :=
-    wrep_cdl (by simp; omega) (memHas_take hsig 18)
-  have hF : FRAME = FRAME.take 10 ++ FRAME.drop 10 := (List.take_append_drop _ _).symm
+  simp only [show (⟨0⟩ : UInt256).toNat = 0 from rfl, show (UInt256.ofNat 20).toNat = 20 from rfl,
+    show (UInt256.ofNat 40).toNat = 40 from rfl, show (UInt256.ofNat 60).toNat = 60 from rfl,
+    show (UInt256.ofNat 80).toNat = 80 from rfl, show (UInt256.ofNat 112).toNat = 112 from rfl]
+  have hR20 : wrep (uInt256OfByteArray (cd.readBytes off.toNat 32)) (sig.take 20) :=
+    wrep_cdl (by simp; omega) (memHas_take hsig 20)
+  have hFr : ∀ m' : ByteArray, memHas ((UInt256.ofNat 32551368986755228010810328642816484808539626971018708787830603385720012800).toByteArray.write 0 m' 60 32) 60 FRAME := fun m' => by
+    have := memHas_take (memHas_wb32 frame_w m' 60) 20
+    rwa [List.take_append_of_le_length (by simp [frame_len]), List.take_of_length_le (by simp [frame_len])] at this
   rw [← List.append_assoc, memHas_append, memHas_append, memHas_append, memHas_append, memHas_append]
-  simp only [List.length_append, List.length_take, frame_len, l1, l2, l3, show min 18 sig.length = 18 by omega]
+  simp only [List.length_append, List.length_take, frame_len, l1, l2, l3, show min 20 sig.length = 20 by omega]
   refine ⟨⟨⟨⟨⟨?_, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩
-  · refine memHas_wword_frame (memHas_wword_frame (memHas_wword_frame (memHas_wword_frame (memHas_wword_frame
-      (memHas_wword_frame (memHas_wword hR18 _ _) _ _ ?_) _ _ ?_) _ _ ?_) _ _ ?_) _ _ ?_) _ _ ?_ <;> left <;> simp <;> omega
-  · refine memHas_wword_frame (memHas_wword_frame (memHas_wword_frame (memHas_wword_frame (memHas_wword_frame
-      (memHas_take (memHas_wb32 hP _ _) 18) _ _ ?_) _ _ ?_) _ _ ?_) _ _ ?_) _ _ ?_ <;> left <;> simp <;> omega
   · refine memHas_wword_frame (memHas_wword_frame (memHas_wword_frame (memHas_wword_frame
-      (memHas_take (memHas_wb32 hRt _ _) 18) _ _ ?_) _ _ ?_) _ _ ?_) _ _ ?_ <;> left <;> simp <;> omega
-  · have k1 : ∀ m' : ByteArray, memHas ((UInt256.ofNat 71422004411879683261642873659165659602803268311349049198266700507407003952).toByteArray.write 0 m' 54 32) 54 (FRAME.take 10) := fun m' => by
-      have := memHas_take (memHas_wb32 frame_lo m' 54) 10
-      rwa [List.take_append_of_le_length (by simp [frame_len]), List.take_take, min_self] at this
-    rw [hF, memHas_append, show (0 + (18 + min 18 32 + min 18 32) : ℕ) = 54 from rfl,
-      show 54 + (FRAME.take 10).length = 64 by simp [frame_len]]
-    refine ⟨?_, ?_⟩
-    · refine memHas_wword_frame (memHas_wword_frame (memHas_wword_frame (k1 _) _ _ ?_) _ _ ?_) _ _ ?_ <;> left <;> simp [frame_len]
-    · refine memHas_wword_frame (memHas_wword_frame (memHas_wb32 frame_hi _ _) _ _ ?_) _ _ ?_ <;> left <;> simp [frame_len]
+      (memHas_wword_frame (memHas_wword hR20 _ _) _ _ ?_) _ _ ?_) _ _ ?_) _ _ ?_) _ _ ?_ <;> left <;> simp <;> omega
+  · refine memHas_wword_frame (memHas_wword_frame (memHas_wword_frame (memHas_wword_frame
+      (memHas_take (memHas_wb32 hP _ _) 20) _ _ ?_) _ _ ?_) _ _ ?_) _ _ ?_ <;> left <;> simp <;> omega
+  · refine memHas_wword_frame (memHas_wword_frame (memHas_wword_frame
+      (memHas_take (memHas_wb32 hRt _ _) 20) _ _ ?_) _ _ ?_) _ _ ?_ <;> left <;> simp <;> omega
+  · refine memHas_wword_frame (memHas_wword_frame (hFr _) _ _ ?_) _ _ ?_ <;> left <;> simp [frame_len]
   · exact memHas_wword_frame (memHas_wb32 hM0 _ _) _ _ (by left; simp [l3])
-  · exact memHas_take (memHas_wb32 hM1 _ _) 4
+  · exact memHas_take (memHas_wb32 hM1 _ _) 8
 
 
 /-- The fields of the digest, from its number. -/
-theorem digest_bits (d : List UInt8) (hd : d.length = 32) : Spec.toNat (d.take 20) = Spec.toNat d / 2 ^ 96 := by
-  have := toNat_mid d 0 20 (by omega)
+theorem digest_bits (d : List UInt8) (hd : d.length = 32) : Spec.toNat (d.take 22) = Spec.toNat d / 2 ^ 80 := by
+  have := toNat_mid d 0 22 (by omega)
   rw [List.drop_zero, hd] at this
-  rw [this, show 256 ^ (32 - 0 - 20) = 2 ^ 96 by norm_num]
+  rw [this, show 256 ^ (32 - 0 - 22) = 2 ^ 80 by norm_num]
   apply Nat.mod_eq_of_lt
   · have := toNat_lt d; rw [hd] at this
-    calc Spec.toNat d / 2 ^ 96 < 2 ^ 160 := by
+    calc Spec.toNat d / 2 ^ 80 < 2 ^ 176 := by
           rw [Nat.div_lt_iff_lt_mul (by positivity)]; calc Spec.toNat d < 256 ^ 32 := this
-            _ = 2 ^ 160 * 2 ^ 96 := by norm_num
-      _ = 256 ^ 20 := by norm_num
+            _ = 2 ^ 176 * 2 ^ 80 := by norm_num
+      _ = 256 ^ 22 := by norm_num
 
 theorem digest_index (d : List UInt8) (hd : d.length = 32) :
-    Spec.toNat ((d.drop 20).take 3) % 2 ^ 23 * 2 ^ 5 + (d.getD 23 0).toNat % 2 ^ 5 =
-      (Spec.toNat d / 2 ^ 72 % 2 ^ 23) * 32 + Spec.toNat d / 2 ^ 64 % 32 := by
-  rw [toNat_mid d 20 3 (by omega), ← toNat_byte d 23 (by omega), hd]
+    Spec.toNat ((d.drop 22).take 3) % 2 ^ 23 * 2 ^ 5 + (d.getD 25 0).toNat % 2 ^ 5 =
+      (Spec.toNat d / 2 ^ 56 % 2 ^ 23) * 32 + Spec.toNat d / 2 ^ 48 % 32 := by
+  rw [toNat_mid d 22 3 (by omega), ← toNat_byte d 25 (by omega), hd]
   norm_num
   try rw [Nat.mod_mod_of_dvd _ (by norm_num), Nat.mod_mod_of_dvd _ (by norm_num)]
 
-theorem position0 (dv : ℕ) : position ((dv / 2 ^ 72 % 2 ^ 23) * 32 + dv / 2 ^ 64 % 32) 0 =
-    (dv / 2 ^ 72 % 2 ^ 23, dv / 2 ^ 64 % 2 ^ 5) := by
+theorem position0 (dv : ℕ) : position ((dv / 2 ^ 56 % 2 ^ 23) * 32 + dv / 2 ^ 48 % 32) 0 =
+    (dv / 2 ^ 56 % 2 ^ 23, dv / 2 ^ 48 % 2 ^ 5) := by
   simp only [position, LAYERS]; norm_num; omega
 
-theorem position1 (dv : ℕ) : position ((dv / 2 ^ 72 % 2 ^ 23) * 32 + dv / 2 ^ 64 % 32) 1 =
-    (dv / 2 ^ 77 % 2 ^ 18, dv / 2 ^ 72 % 2 ^ 5) := by
-  have h1 : dv / 2 ^ 77 = dv / 2 ^ 72 / 32 := by rw [Nat.div_div_eq_div_mul]; norm_num
+theorem position1 (dv : ℕ) : position ((dv / 2 ^ 56 % 2 ^ 23) * 32 + dv / 2 ^ 48 % 32) 1 =
+    (dv / 2 ^ 61 % 2 ^ 18, dv / 2 ^ 56 % 2 ^ 5) := by
+  have h1 : dv / 2 ^ 61 = dv / 2 ^ 56 / 32 := by rw [Nat.div_div_eq_div_mul]; norm_num
   simp only [position, LAYERS]; norm_num; norm_num at h1; omega
 
-theorem position2 (dv : ℕ) : position ((dv / 2 ^ 72 % 2 ^ 23) * 32 + dv / 2 ^ 64 % 32) 2 =
-    (0, dv / 2 ^ 77 % 2 ^ 18) := by
-  have h1 : dv / 2 ^ 77 = dv / 2 ^ 72 / 32 := by rw [Nat.div_div_eq_div_mul]; norm_num
-  have h2 : ((dv / 2 ^ 72 % 2 ^ 23) * 32 + dv / 2 ^ 64 % 32) / 1024 = dv / 2 ^ 77 % 2 ^ 18 := by
+theorem position2 (dv : ℕ) : position ((dv / 2 ^ 56 % 2 ^ 23) * 32 + dv / 2 ^ 48 % 32) 2 =
+    (0, dv / 2 ^ 61 % 2 ^ 18) := by
+  have h1 : dv / 2 ^ 61 = dv / 2 ^ 56 / 32 := by rw [Nat.div_div_eq_div_mul]; norm_num
+  have h2 : ((dv / 2 ^ 56 % 2 ^ 23) * 32 + dv / 2 ^ 48 % 32) / 1024 = dv / 2 ^ 61 % 2 ^ 18 := by
     rw [h1]
-    generalize dv / 2 ^ 72 = f
-    generalize dv / 2 ^ 64 = h
+    generalize dv / 2 ^ 56 = f
+    generalize dv / 2 ^ 48 = h
     have : f % 2 ^ 23 / 32 = f / 32 % 2 ^ 18 := by
       rw [show (2 : ℕ) ^ 23 = 32 * 2 ^ 18 by norm_num, Nat.mod_mul_right_div_self]
     rw [← this]; omega
@@ -467,17 +458,17 @@ theorem zip_self' {α : Type} : ∀ l : List α, l.zip l = l.map fun x ↦ (x, x
   | x :: l => by simp [zip_self' l]
 
 /-- The `c`-th FORS index of the digest. -/
-theorem digest_idx (dv c : ℕ) (hc : c < 16) :
-    dv / 2 ^ 96 / 2 ^ (160 - A * (c + 1)) % 2 ^ A = dv / 2 ^ (246 - 10 * c) % 1024 := by
-  rw [Nat.div_div_eq_div_mul, ← pow_add, show 96 + (160 - A * (c + 1)) = 246 - 10 * c by unfold A; omega]; rfl
+theorem digest_idx (dv c : ℕ) (hc : c < 17) :
+    dv / 2 ^ 80 / 2 ^ (176 - A * (c + 1)) % 2 ^ A = dv / 2 ^ (246 - 10 * c) % 1024 := by
+  rw [Nat.div_div_eq_div_mul, ← pow_add, show 80 + (176 - A * (c + 1)) = 246 - 10 * c by unfold A; omega]; rfl
 
-/-- `forsPkFromSig` as the hash of the 16 roots. -/
-theorem forsPk_eq (P : Bytes) (tree leaf : ℕ) (f : ℕ → ℕ) (sigF : Bytes) (hl : sigF.length = 3168) :
-    Pure.forsPkFromSigP P tree leaf ((List.range 16).map f) sigF =
+/-- `forsPkFromSig` as the hash of the 17 roots. -/
+theorem forsPk_eq (P : Bytes) (tree leaf : ℕ) (f : ℕ → ℕ) (sigF : Bytes) (hl : sigF.length = 3740) :
+    Pure.forsPkFromSigP P tree leaf ((List.range 17).map f) sigF =
       Pure.thP P (adrs 0 tree FORS_ROOTS leaf)
-        ((List.range 16).flatMap fun c ↦ Pure.forsRootP P tree leaf (f c) ((sigF.drop (198 * c)).take 198) c) := by
+        ((List.range 17).flatMap fun c ↦ Pure.forsRootP P tree leaf (f c) ((sigF.drop (220 * c)).take 220) c) := by
   unfold Pure.forsPkFromSigP
-  rw [show (A + 1) * Spec.N = 197 + 1 from rfl, Chunks.chunks_eq 197 16 _ (by rw [hl]), List.zip_map, zip_self',
+  rw [show (A + 1) * Spec.N = 219 + 1 from rfl, Chunks.chunks_eq 219 17 _ (by rw [hl]), List.zip_map, zip_self',
     List.map_map, zipIdx_map_range, List.map_map, List.flatMap_def]
   rfl
 
@@ -486,13 +477,13 @@ theorem flatMap_range_succ {β : Type} (g : ℕ → List β) (c : ℕ) :
   rw [List.range_succ, List.flatMap_append]; simp
 
 
-/-! ### Main: the 16 calls of `fors` -/
+/-! ### Main: the 17 calls of `fors` -/
 
 set_option maxRecDepth 2000000 in
-theorem fpc_valid (c : ℕ) (h : c ≤ 15) : (D_J leanSphincsBytecode 0).contains (UInt256.ofNat (fpc c)) = true := by
+theorem fpc_valid (c : ℕ) (h : c ≤ 16) : (D_J leanSphincsBytecode 0).contains (UInt256.ofNat (fpc c)) = true := by
   interval_cases c <;> exact leanSphincsJumpdest rfl rfl
 
-theorem tc_toNat (c : ℕ) (hc : c ≤ 15) (D : UInt256) :
+theorem tc_toNat (c : ℕ) (hc : c ≤ 16) (D : UInt256) :
     (tc c D).toNat = c * 1024 + D.toNat / 2 ^ (246 - 10 * c) % 1024 := by
   unfold tc
   rw [show (1023 : ℕ) = (2 ^ 10 - 1) * 2 ^ 0 by norm_num, u_lor, lit_toNat _ (by omega),
@@ -510,7 +501,7 @@ theorem t0_toNat (D : UInt256) :
 
 /-- The root of FORS tree `c` of the signature. -/
 def mroot (P : Bytes) (tree leaf dv : ℕ) (sigF : Bytes) (c : ℕ) : Bytes :=
-  Pure.forsRootP P tree leaf (dv / 2 ^ (246 - 10 * c) % 1024) ((sigF.drop (198 * c)).take 198) c
+  Pure.forsRootP P tree leaf (dv / 2 ^ (246 - 10 * c) % 1024) ((sigF.drop (220 * c)).take 220) c
 
 theorem off_toNat {off : UInt256} {cd : ByteArray} (n : ℕ) (hn : off.toNat + n ≤ cd.size) (hcds : cd.size < 2 ^ 256) :
     (off + UInt256.ofNat n).toNat = off.toNat + n := by
@@ -522,74 +513,74 @@ variable {ee : ExecutionEnv} {g : Sat256} {s0 : State} {σ : AccountMap} {rdata 
   {P sigF : Bytes} {tree leaf : ℕ} {D fb off : UInt256}
 
 /-- One call of `fors` from main: its root, and the memory main keeps. -/
-theorem fors_call (c : ℕ) (hc : c ≤ 15) {t q ret : UInt256} {Rs : List UInt256} {m : ByteArray} {aw : UInt256}
+theorem fors_call (c : ℕ) (hc : c ≤ 16) {t q ret : UInt256} {Rs : List UInt256} {m : ByteArray} {aw : UInt256}
     {k C : ℕ} {B : Bytes}
-    (hR : Rs.length + 16 ≤ 1024) (hret : (D_J leanSphincsBytecode 0).contains ret = true) (hP : P.length = 18)
-    (hl : sigF.length = 3168) (hsig : memHas ee.calldata (off.toNat + 18) sigF)
-    (hpsz : off.toNat + 18 + 3168 ≤ ee.calldata.size) (hcds : ee.calldata.size < 2 ^ 256)
-    (ht : t.toNat = c * 1024 + D.toNat / 2 ^ (246 - 10 * c) % 1024) (hq : q.toNat = off.toNat + 18 + 198 * c)
-    (hm0 : memHas m 0 (P.take 8)) (hm96 : memHas m 96 B) (hbase : wb32 fb (P.drop 8 ++ adrs 0 tree FORS_TREE leaf))
+    (hR : Rs.length + 16 ≤ 1024) (hret : (D_J leanSphincsBytecode 0).contains ret = true) (hP : P.length = 20)
+    (hl : sigF.length = 3740) (hsig : memHas ee.calldata (off.toNat + 20) sigF)
+    (hpsz : off.toNat + 20 + 3740 ≤ ee.calldata.size) (hcds : ee.calldata.size < 2 ^ 256)
+    (ht : t.toNat = c * 1024 + D.toNat / 2 ^ (246 - 10 * c) % 1024) (hq : q.toNat = off.toNat + 20 + 220 * c)
+    (hm0 : memHas m 0 (P.take 10)) (hm96 : memHas m 96 B) (hbase : wb32 fb (P.drop 10 ++ adrs 0 tree FORS_TREE leaf))
     (h : RD fork leanSphincsBytecode ee g s0 (UInt256.ofNat 169) (t :: fb :: q :: ret :: Rs) m aw rdata σ k C) :
     ∃ w m' aw k C, RD fork leanSphincsBytecode ee g s0 ret (w :: Rs) m' aw rdata σ k C ∧
-      wrep w (mroot P tree leaf D.toNat sigF c) ∧ memHas m' 0 (P.take 8) ∧ memHas m' 96 B := by
-  have hs : memHas ee.calldata q.toNat ((sigF.drop (198 * c)).take 198) := by
-    rw [hq, show off.toNat + 18 + 198 * c = off.toNat + 18 + 198 * c from rfl]
-    exact memHas_take (memHas_drop hsig _ (by omega)) 198
-  obtain ⟨w, m', aw', k', C', r, hw, h0, hF⟩ := fors_spec (opening := (sigF.drop (198 * c)).take 198)
+      wrep w (mroot P tree leaf D.toNat sigF c) ∧ memHas m' 0 (P.take 10) ∧ memHas m' 96 B := by
+  have hs : memHas ee.calldata q.toNat ((sigF.drop (220 * c)).take 220) := by
+    rw [hq, show off.toNat + 20 + 220 * c = off.toNat + 20 + 220 * c from rfl]
+    exact memHas_take (memHas_drop hsig _ (by omega)) 220
+  obtain ⟨w, m', aw', k', C', r, hw, h0, hF⟩ := fors_spec (opening := (sigF.drop (220 * c)).take 220)
     (s := D.toNat / 2 ^ (246 - 10 * c) % 1024) (c := c) hR hret hP (by simp [hl]; omega) hs
     (by rw [hq]; omega) hcds ht (Nat.mod_lt _ (by norm_num)) (by omega) hm0 hbase h
   exact ⟨w, m', aw', k', C', r, hw, h0, memHas_congr (fun j hj _ => hF j (by omega)) hm96⟩
 
-theorem mroot_length (hl : sigF.length = 3168) (c : ℕ) (hc : c ≤ 15) :
-    (mroot P tree leaf D.toNat sigF c).length = 18 := by
+theorem mroot_length (hl : sigF.length = 3740) (c : ℕ) (hc : c ≤ 16) :
+    (mroot P tree leaf D.toNat sigF c).length = 20 := by
   unfold mroot
   rw [forsRoot_eq _ _ _ _ _ _ (by simp [hl]; omega), fval, Pure.forsNodeP, thP_length]
 
-theorem flat_length (hl : sigF.length = 3168) (c : ℕ) (hc : c ≤ 16) :
-    ((List.range c).flatMap (mroot P tree leaf D.toNat sigF)).length = 18 * c := by
+theorem flat_length (hl : sigF.length = 3740) (c : ℕ) (hc : c ≤ 17) :
+    ((List.range c).flatMap (mroot P tree leaf D.toNat sigF)).length = 20 * c := by
   induction c with
   | zero => simp
   | succ c ih => rw [flatMap_range_succ, List.length_append, ih (by omega), mroot_length hl c (by omega)]; ring
 
 set_option maxHeartbeats 1000000 in
-/-- The 16 calls of `fors`: main returns from the last with root 15 and the 15 others in its buffer. -/
+/-- The 17 calls of `fors`: main returns from the last with root 16 and the 16 others in its buffer. -/
 theorem fors_loop {A : Bytes} (hA : A.length = 22) {ret : UInt256} {Rr : List UInt256}
-    (hR : Rr.length + 30 ≤ 1024) (hret : (D_J leanSphincsBytecode 0).contains ret = true) (hP : P.length = 18)
-    (hl : sigF.length = 3168) (hsig : memHas ee.calldata (off.toNat + 18) sigF)
-    (hpsz : off.toNat + 18 + 3168 ≤ ee.calldata.size) (hcds : ee.calldata.size < 2 ^ 256)
-    (hbase : wb32 fb (P.drop 8 ++ adrs 0 tree FORS_TREE leaf)) {m : ByteArray} {aw : UInt256} {k C : ℕ}
-    (hm0 : memHas m 0 (P.take 8)) (hm96 : memHas m 96 (P ++ A))
+    (hR : Rr.length + 30 ≤ 1024) (hret : (D_J leanSphincsBytecode 0).contains ret = true) (hP : P.length = 20)
+    (hl : sigF.length = 3740) (hsig : memHas ee.calldata (off.toNat + 20) sigF)
+    (hpsz : off.toNat + 20 + 3740 ≤ ee.calldata.size) (hcds : ee.calldata.size < 2 ^ 256)
+    (hbase : wb32 fb (P.drop 10 ++ adrs 0 tree FORS_TREE leaf)) {m : ByteArray} {aw : UInt256} {k C : ℕ}
+    (hm0 : memHas m 0 (P.take 10)) (hm96 : memHas m 96 (P ++ A))
     (h : RD fork leanSphincsBytecode ee g s0 (UInt256.ofNat 169)
-      (UInt256.shiftRight D (UInt256.ofNat 246) :: fb :: (off + UInt256.ofNat 18) :: UInt256.ofNat 10818 :: off ::
-        UInt256.ofNat 2988 :: UInt256.ofNat 1023 :: fb :: D :: ret :: Rr) m aw rdata σ k C) :
+      (UInt256.shiftRight D (UInt256.ofNat 246) :: fb :: (off + UInt256.ofNat 20) :: UInt256.ofNat 11029 :: off ::
+        UInt256.ofNat 3540 :: UInt256.ofNat 1023 :: fb :: D :: ret :: Rr) m aw rdata σ k C) :
     ∃ w m' aw k C, RD fork leanSphincsBytecode ee g s0 ret (w :: Rr) m' aw rdata σ k C ∧
-      wrep w (mroot P tree leaf D.toNat sigF 15) ∧ memHas m' 0 (P.take 8) ∧
-      memHas m' 96 (P ++ A ++ (List.range 15).flatMap (mroot P tree leaf D.toNat sigF)) := by
-  have hPA : (P ++ A).length = 40 := by simp [hP, hA]
+      wrep w (mroot P tree leaf D.toNat sigF 16) ∧ memHas m' 0 (P.take 10) ∧
+      memHas m' 96 (P ++ A ++ (List.range 16).flatMap (mroot P tree leaf D.toNat sigF)) := by
+  have hPA : (P ++ A).length = 42 := by simp [hP, hA]
   -- storing root `c` after the others
-  have store : ∀ c ≤ 14, ∀ (w : UInt256) (m : ByteArray), wrep w (mroot P tree leaf D.toNat sigF c) →
-      memHas m 0 (P.take 8) → memHas m 96 (P ++ A ++ (List.range c).flatMap (mroot P tree leaf D.toNat sigF)) →
-      memHas (w.toByteArray.write 0 m (UInt256.ofNat (136 + 18 * c)).toNat 32) 0 (P.take 8) ∧
-      memHas (w.toByteArray.write 0 m (UInt256.ofNat (136 + 18 * c)).toNat 32) 96
+  have store : ∀ c ≤ 15, ∀ (w : UInt256) (m : ByteArray), wrep w (mroot P tree leaf D.toNat sigF c) →
+      memHas m 0 (P.take 10) → memHas m 96 (P ++ A ++ (List.range c).flatMap (mroot P tree leaf D.toNat sigF)) →
+      memHas (w.toByteArray.write 0 m (UInt256.ofNat (138 + 20 * c)).toNat 32) 0 (P.take 10) ∧
+      memHas (w.toByteArray.write 0 m (UInt256.ofNat (138 + 20 * c)).toNat 32) 96
         (P ++ A ++ (List.range (c + 1)).flatMap (mroot P tree leaf D.toNat sigF)) := by
     intro c hc w m hw h0 h96
-    have e : (UInt256.ofNat (136 + 18 * c)).toNat = 136 + 18 * c := lit_toNat _ (by omega)
+    have e : (UInt256.ofNat (138 + 20 * c)).toNat = 138 + 20 * c := lit_toNat _ (by omega)
     have hfl := flat_length (P := P) (tree := tree) (leaf := leaf) (D := D) hl c (by omega)
     rw [e]
     refine ⟨memHas_wword_frame h0 _ _ (by left; simp [hP]; omega), ?_⟩
     rw [flatMap_range_succ, ← List.append_assoc, memHas_append]
     refine ⟨memHas_wword_frame h96 _ _ (by left; simp only [List.length_append, hfl, hPA]; omega), ?_⟩
-    rw [List.length_append, hPA, hfl, show 96 + (40 + 18 * c) = 136 + 18 * c by ring]
+    rw [List.length_append, hPA, hfl, show 96 + (42 + 20 * c) = 138 + 20 * c by ring]
     exact memHas_wword hw _ _
-  have loop : ∀ c ≤ 14, ∃ w m' aw k C, RD fork leanSphincsBytecode ee g s0 (UInt256.ofNat (fpc c))
-      (w :: off :: UInt256.ofNat 2988 :: UInt256.ofNat 1023 :: fb :: D :: ret :: Rr) m' aw rdata σ k C ∧
-      wrep w (mroot P tree leaf D.toNat sigF c) ∧ memHas m' 0 (P.take 8) ∧
+  have loop : ∀ c ≤ 15, ∃ w m' aw k C, RD fork leanSphincsBytecode ee g s0 (UInt256.ofNat (fpc c))
+      (w :: off :: UInt256.ofNat 3540 :: UInt256.ofNat 1023 :: fb :: D :: ret :: Rr) m' aw rdata σ k C ∧
+      wrep w (mroot P tree leaf D.toNat sigF c) ∧ memHas m' 0 (P.take 10) ∧
       memHas m' 96 (P ++ A ++ (List.range c).flatMap (mroot P tree leaf D.toNat sigF)) := by
     intro c hc
     induction c with
     | zero =>
       have := fors_call (B := P ++ A) 0 (by omega) (by simp; omega) (fpc_valid 0 (by omega)) hP hl hsig hpsz hcds
-        (t0_toNat D) (by rw [off_toNat 18 (by omega) hcds]) hm0 hm96 hbase h
+        (t0_toNat D) (by rw [off_toNat 20 (by omega) hcds]) hm0 hm96 hbase h
       simpa using this
     | succ c ih =>
       obtain ⟨w, m1, aw1, k1, C1, r1, hw, h0, h96⟩ := ih (by omega)
@@ -597,10 +588,10 @@ theorem fors_loop {A : Bytes} (hA : A.length = 22) {ret : UInt256} {Rr : List UI
       obtain ⟨s0', s96⟩ := store c (by omega) w m1 hw h0 h96
       exact fors_call (c + 1) (by omega) (by simp; omega) (fpc_valid _ (by omega)) hP hl hsig hpsz hcds
         (tc_toNat _ (by omega) D) (by rw [off_toNat _ (by omega) hcds]; ring) s0' s96 hbase r2
-  obtain ⟨w, m1, aw1, k1, C1, r1, hw, h0, h96⟩ := loop 14 le_rfl
-  obtain ⟨_, _, _, r2⟩ := fors_block15 (by simp; omega) r1
-  obtain ⟨s0', s96⟩ := store 14 le_rfl w m1 hw h0 h96
-  exact fors_call 15 le_rfl (by omega) hret hP hl hsig hpsz hcds (tc_toNat _ (by omega) D)
+  obtain ⟨w, m1, aw1, k1, C1, r1, hw, h0, h96⟩ := loop 15 le_rfl
+  obtain ⟨_, _, _, r2⟩ := fors_block16 (by simp; omega) r1
+  obtain ⟨s0', s96⟩ := store 15 le_rfl w m1 hw h0 h96
+  exact fors_call 16 le_rfl (by omega) hret hP hl hsig hpsz hcds (tc_toNat _ (by omega) D)
     (by rw [off_toNat _ (by omega) hcds]) s0' s96 hbase r2
 
 set_option maxHeartbeats 1000000 in
@@ -608,39 +599,39 @@ set_option maxHeartbeats 1000000 in
 theorem layer_spec (L : ℕ) (hL1 : 1 ≤ L) (hL : L ≤ 18) {pathpc : ℕ} {index layer tr lf : ℕ}
     (hpos : position index layer = (tr, lf)) {M sigL : Bytes} {Mw p base ret idx q pbase ret2 : UInt256}
     {R Rs2 : List UInt256} {m : ByteArray} {aw : UInt256} {k C : ℕ}
-    (hR : R.length + 32 ≤ 1024) (hret : (D_J leanSphincsBytecode 0).contains ret = true) (hP : P.length = 18)
-    (hsl : sigL.length = 652 + 18 * L) (hsig : memHas ee.calldata p.toNat sigL)
-    (hpsz : p.toNat + 652 + 18 * L ≤ ee.calldata.size) (hcds : ee.calldata.size < 2 ^ 256)
-    (hm0 : memHas m 0 (P.take 8)) (hm96 : memHas m 96 (P.take 8))
-    (hbase : wb32 base (P.drop 8 ++ adrs layer tr CHAIN lf)) (hM : wrep Mw M)
-    (hpbase : wb32 pbase (P.drop 8 ++ adrs layer tr TREE)) (hidx : idx.toNat = lf) (hlf : lf < 2 ^ L)
-    (hq : q.toNat = p.toNat + 652)
+    (hR : R.length + 32 ≤ 1024) (hret : (D_J leanSphincsBytecode 0).contains ret = true) (hP : P.length = 20)
+    (hsl : sigL.length = 804 + 20 * L) (hsig : memHas ee.calldata p.toNat sigL)
+    (hpsz : p.toNat + 804 + 20 * L ≤ ee.calldata.size) (hcds : ee.calldata.size < 2 ^ 256)
+    (hm0 : memHas m 0 (P.take 10)) (hm96 : memHas m 96 (P.take 10))
+    (hbase : wb32 base (P.drop 10 ++ adrs layer tr CHAIN lf)) (hM : wrep Mw M)
+    (hpbase : wb32 pbase (P.drop 10 ++ adrs layer tr TREE)) (hidx : idx.toNat = lf) (hlf : lf < 2 ^ L)
+    (hq : q.toNat = p.toNat + 804)
     (hcont : ∀ w m' aw k C, RD fork leanSphincsBytecode ee g s0 ret (w :: R) m' aw rdata σ k C →
       ∃ aw k C, RD fork leanSphincsBytecode ee g s0 (UInt256.ofNat pathpc) (w :: idx :: q :: pbase :: ret2 :: Rs2) m' aw rdata σ k C)
     (hpath : ∀ v m' aw k C, RD fork leanSphincsBytecode ee g s0 (UInt256.ofNat pathpc) (v :: idx :: q :: pbase :: ret2 :: Rs2) m' aw rdata σ k C →
       ∃ aw k C, RD fork leanSphincsBytecode ee g s0 ret2
-        (keccakWord (⟨0⟩ : UInt256) (UInt256.ofNat 76) (proot L idx pbase q ee.calldata m' v) :: Rs2)
+        (keccakWord (⟨0⟩ : UInt256) (UInt256.ofNat 82) (proot L idx pbase q ee.calldata m' v) :: Rs2)
         (proot L idx pbase q ee.calldata m' v) aw rdata σ k C)
     (hrun : RD fork leanSphincsBytecode ee g s0 (UInt256.ofNat 6641) (Mw :: p :: base :: ret :: R) m aw rdata σ k C) :
     (Pure.verifyLayerP P index layer M sigL = none ∧ RDret fork leanSphincsBytecode g s0 σ (Call.output false)) ∨
     ∃ pk, Pure.verifyLayerP P index layer M sigL = some pk ∧
       ∃ w m' aw k C, RD fork leanSphincsBytecode ee g s0 ret2 (w :: Rs2) m' aw rdata σ k C ∧ wrep w pk ∧
-        memHas m' 0 (P.take 8) ∧ memHas m' 96 (P.take 8) := by
-  have hw652 : memHas ee.calldata p.toNat (sigL.take 652) := memHas_take hsig 652
-  rcases wots_spec (layer := layer) (tree := tr) (leaf := lf) hR hret hP (by simp [hsl]) hw652 (by omega) hcds
+        memHas m' 0 (P.take 10) ∧ memHas m' 96 (P.take 10) := by
+  have hw804 : memHas ee.calldata p.toNat (sigL.take 804) := memHas_take hsig 804
+  rcases wots_spec (layer := layer) (tree := tr) (leaf := lf) hR hret hP (by simp [hsl]) hw804 (by omega) hcds
     hm0 hm96 hbase hM hrun with ⟨hn, hr⟩ | ⟨pk, hpk, w, m1, aw1, k1, C1, r1, hw, h0, h96, -⟩
   · left
     refine ⟨?_, hr⟩
-    simp [Pure.verifyLayerP, hpos, show 4 + V * Spec.N = 652 from rfl, hn]
+    simp [Pure.verifyLayerP, hpos, show 4 + V * Spec.N = 804 from rfl, hn]
   · right
     obtain ⟨_, _, _, r2⟩ := hcont _ _ _ _ _ r1
     obtain ⟨_, _, _, r3⟩ := hpath _ _ _ _ _ r2
-    have hauth : memHas ee.calldata q.toNat (sigL.drop 652) := by
+    have hauth : memHas ee.calldata q.toNat (sigL.drop 804) := by
       rw [hq]; exact memHas_drop hsig _ (by omega)
-    obtain ⟨f0, fv, fF⟩ := path_sem (auth := sigL.drop 652) (pk := pk) (layer := layer) (tree := tr) hP L hL1 hL
+    obtain ⟨f0, fv, fF⟩ := path_sem (auth := sigL.drop 804) (pk := pk) (layer := layer) (tree := tr) hP L hL1 hL
       (by simp [hsl]) hauth (by rw [hq]; simp [hsl] at *; omega) hcds (by rw [hidx]; exact hlf) h0 hw hpbase
-    refine ⟨Pure.climbP (Pure.treeNodeP P layer tr) pk lf (chunks (sigL.drop 652) Spec.N), ?_, _, _, _, _, _, r3, ?_, f0, memHas_congr (fun j hj _ => fF j (by simp at *; omega)) h96⟩
-    · simp [Pure.verifyLayerP, hpos, show 4 + V * Spec.N = 652 from rfl, hpk]
+    refine ⟨Pure.climbP (Pure.treeNodeP P layer tr) pk lf (chunks (sigL.drop 804) Spec.N), ?_, _, _, _, _, _, r3, ?_, f0, memHas_congr (fun j hj _ => fF j (by simp at *; omega)) h96⟩
+    · simp [Pure.verifyLayerP, hpos, show 4 + V * Spec.N = 804 from rfl, hpk]
     · rw [hidx] at fv; exact fv
 
 end MainFors
@@ -699,55 +690,55 @@ set_option maxHeartbeats 1000000 in
 /-- **The verdict**: the root against `root`, and the bytes that must be zero. -/
 theorem verdict {w PW RW M1W : UInt256} {M2 Pb Rb M1b : List UInt8} (hw : wrep w M2) (hP : wb32 PW Pb)
     (hRt : wb32 RW Rb) (hM1 : wb32 M1W M1b) :
-    UInt256.land (UInt256.eq (UInt256.land w (UInt256.ofNat 115792089237316195423570985008687907853269979473343705504629955477416800419840)) RW)
-      (UInt256.isZero (UInt256.lor (UInt256.shiftLeft PW (UInt256.ofNat 144)) (UInt256.shiftLeft M1W (UInt256.ofNat 32)))) =
-    UInt256.fromBool (Call.zeros (Pb.drop 18) && Call.zeros (Rb.drop 18) && Call.zeros (M1b.drop 4) && (M2 == Rb.take 18)) := by
+    UInt256.land (UInt256.eq (UInt256.land w (UInt256.ofNat 115792089237316195423570985008687907853269984665561335876943319670319585689600)) RW)
+      (UInt256.isZero (UInt256.lor (UInt256.shiftLeft PW (UInt256.ofNat 160)) (UInt256.shiftLeft M1W (UInt256.ofNat 64)))) =
+    UInt256.fromBool (Call.zeros (Pb.drop 20) && Call.zeros (Rb.drop 20) && Call.zeros (M1b.drop 8) && (M2 == Rb.take 20)) := by
   have l1 := hP.1; have l2 := hRt.1; have l3 := hM1.1; have l4 := wrep_len hw
   -- the root
-  have hw18 : w.toNat / 2 ^ 112 = Spec.toNat M2 := by
-    have := toNat_div_eq w M2 18 (by norm_num) (by omega) (fun j hj => by
+  have hw20 : w.toNat / 2 ^ 96 = Spec.toNat M2 := by
+    have := toNat_div_eq w M2 20 (by norm_num) (by omega) (fun j hj => by
       have e := hw.2 j hj; rw [← e, UInt8.toNat_ofNat', Nat.mod_eq_of_lt (wbyte_lt w j)])
-    rwa [List.take_of_length_le (by omega), show 256 ^ (32 - 18) = 2 ^ 112 by norm_num] at this
-  have hM2 : Spec.toNat M2 < 2 ^ 144 := by have := toNat_lt M2; rw [l4] at this; norm_num at this ⊢; omega
-  have hland : (UInt256.land w (UInt256.ofNat 115792089237316195423570985008687907853269979473343705504629955477416800419840)).toNat =
-      Spec.toNat M2 * 2 ^ 112 := by
-    rw [show (115792089237316195423570985008687907853269979473343705504629955477416800419840 : ℕ) = (2 ^ 144 - 1) * 2 ^ 112 by norm_num,
-      f_id w 144 112 (by norm_num), hw18, Nat.mod_eq_of_lt hM2]
-  have hR := toNat_split Rb 18 (by omega)
+    rwa [List.take_of_length_le (by omega), show 256 ^ (32 - 20) = 2 ^ 96 by norm_num] at this
+  have hM2 : Spec.toNat M2 < 2 ^ 160 := by have := toNat_lt M2; rw [l4] at this; norm_num at this ⊢; omega
+  have hland : (UInt256.land w (UInt256.ofNat 115792089237316195423570985008687907853269984665561335876943319670319585689600)).toNat =
+      Spec.toNat M2 * 2 ^ 96 := by
+    rw [show (115792089237316195423570985008687907853269984665561335876943319670319585689600 : ℕ) = (2 ^ 160 - 1) * 2 ^ 96 by norm_num,
+      f_id w 160 96 (by norm_num), hw20, Nat.mod_eq_of_lt hM2]
+  have hR := toNat_split Rb 20 (by omega)
   rw [l2, ← toNat_of_wb32 hRt] at hR
-  have hRd : Spec.toNat (Rb.drop 18) < 2 ^ 112 := by
-    have := toNat_lt (Rb.drop 18); simp [l2] at this; norm_num at this ⊢; omega
-  have hb1 : decide (UInt256.land w (UInt256.ofNat 115792089237316195423570985008687907853269979473343705504629955477416800419840) = RW) =
-      (Call.zeros (Rb.drop 18) && (M2 == Rb.take 18)) := by
+  have hRd : Spec.toNat (Rb.drop 20) < 2 ^ 96 := by
+    have := toNat_lt (Rb.drop 20); simp [l2] at this; norm_num at this ⊢; omega
+  have hb1 : decide (UInt256.land w (UInt256.ofNat 115792089237316195423570985008687907853269984665561335876943319670319585689600) = RW) =
+      (Call.zeros (Rb.drop 20) && (M2 == Rb.take 20)) := by
     rw [Bool.eq_iff_iff, decide_eq_true_iff, Bool.and_eq_true, beq_iff_eq, ← toNat_eq_zero_iff]
     constructor
     · intro h
       have h' := congrArg UInt256.toNat h
       rw [hland, hR] at h'
       norm_num at h'
-      have : Spec.toNat (Rb.drop 18) = 0 := by omega
+      have : Spec.toNat (Rb.drop 20) = 0 := by omega
       refine ⟨this, toNat_inj (by simp; omega) (by omega)⟩
     · rintro ⟨h0, rfl⟩
       apply u256_ext
       rw [hland, hR, h0]; norm_num
   -- the bytes after `P` and `m1`
-  have hP' := toNat_split Pb 18 (by omega)
+  have hP' := toNat_split Pb 20 (by omega)
   rw [l1, ← toNat_of_wb32 hP] at hP'
-  have hM' := toNat_split M1b 4 (by omega)
+  have hM' := toNat_split M1b 8 (by omega)
   rw [l3, ← toNat_of_wb32 hM1] at hM'
-  have hPd : Spec.toNat (Pb.drop 18) < 2 ^ 112 := by
-    have := toNat_lt (Pb.drop 18); simp [l1] at this; norm_num at this ⊢; omega
-  have hMd : Spec.toNat (M1b.drop 4) < 2 ^ 224 := by
-    have := toNat_lt (M1b.drop 4); simp [l3] at this; norm_num at this ⊢; omega
-  have hb2 : UInt256.eq0 (UInt256.lor (UInt256.shiftLeft PW (UInt256.ofNat 144)) (UInt256.shiftLeft M1W (UInt256.ofNat 32))) =
-      (Call.zeros (Pb.drop 18) && Call.zeros (M1b.drop 4)) := by
+  have hPd : Spec.toNat (Pb.drop 20) < 2 ^ 96 := by
+    have := toNat_lt (Pb.drop 20); simp [l1] at this; norm_num at this ⊢; omega
+  have hMd : Spec.toNat (M1b.drop 8) < 2 ^ 192 := by
+    have := toNat_lt (M1b.drop 8); simp [l3] at this; norm_num at this ⊢; omega
+  have hb2 : UInt256.eq0 (UInt256.lor (UInt256.shiftLeft PW (UInt256.ofNat 160)) (UInt256.shiftLeft M1W (UInt256.ofNat 64))) =
+      (Call.zeros (Pb.drop 20) && Call.zeros (M1b.drop 8)) := by
     rw [Bool.eq_iff_iff, Bool.and_eq_true, ← toNat_eq_zero_iff, ← toNat_eq_zero_iff]
     unfold UInt256.eq0
     rw [beq_iff_eq]
-    have e1 : (UInt256.shiftLeft PW (UInt256.ofNat 144)).toNat = Spec.toNat (Pb.drop 18) * 2 ^ 144 := by
-      rw [shiftLeft_toNat PW 144 (by norm_num), hP']; norm_num; omega
-    have e2 : (UInt256.shiftLeft M1W (UInt256.ofNat 32)).toNat = Spec.toNat (M1b.drop 4) * 2 ^ 32 := by
-      rw [shiftLeft_toNat M1W 32 (by norm_num), hM']; norm_num; omega
+    have e1 : (UInt256.shiftLeft PW (UInt256.ofNat 160)).toNat = Spec.toNat (Pb.drop 20) * 2 ^ 160 := by
+      rw [shiftLeft_toNat PW 160 (by norm_num), hP']; norm_num; omega
+    have e2 : (UInt256.shiftLeft M1W (UInt256.ofNat 64)).toNat = Spec.toNat (M1b.drop 8) * 2 ^ 64 := by
+      rw [shiftLeft_toNat M1W 64 (by norm_num), hM']; norm_num; omega
     constructor
     · intro h
       have h' := congrArg UInt256.toNat h
@@ -759,54 +750,54 @@ theorem verdict {w PW RW M1W : UInt256} {M2 Pb Rb M1b : List UInt8} (hw : wrep w
   unfold UInt256.eq UInt256.isZero
   rw [land_fromBool, hb1, hb2]
   congr 1
-  cases Call.zeros (Pb.drop 18) <;> cases Call.zeros (Rb.drop 18) <;> cases Call.zeros (M1b.drop 4) <;> simp
+  cases Call.zeros (Pb.drop 20) <;> cases Call.zeros (Rb.drop 20) <;> cases Call.zeros (M1b.drop 8) <;> simp
 
 
 /-! ### Main: the model's side -/
 
-theorem verifyP_eq (Pm Rt m sig : Bytes) (hPm : Pm.length = 18) (hRt : Rt.length = 18) (hm : m.length = 36)
-    (hs : sig.length = 5646) (index : ℕ) (idxs : List ℕ) (hdg : Pure.digestP (sig.take 18) Pm Rt m = (index, idxs)) :
+theorem verifyP_eq (Pm Rt m sig : Bytes) (hPm : Pm.length = 20) (hRt : Rt.length = 20) (hm : m.length = 40)
+    (hs : sig.length = 6732) (index : ℕ) (idxs : List ℕ) (hdg : Pure.digestP (sig.take 20) Pm Rt m = (index, idxs)) :
     Pure.verifyP (Pm ++ Rt) m sig =
       match Pure.verifyLayerP Pm index 0 (Pure.forsPkFromSigP Pm (position index 0).1 (position index 0).2 idxs
-          ((sig.drop 18).take 3168)) ((sig.drop 3186).take 742) with
+          ((sig.drop 20).take 3740)) ((sig.drop 3760).take 904) with
       | none => false
       | some M =>
-        match Pure.verifyLayerP Pm index 1 M (((sig.drop 3186).drop 742).take 742) with
+        match Pure.verifyLayerP Pm index 1 M (((sig.drop 3760).drop 904).take 904) with
         | none => false
         | some M =>
-          match Pure.verifyLayerP Pm index 2 M (((sig.drop 3186).drop 742).drop 742) with
+          match Pure.verifyLayerP Pm index 2 M (((sig.drop 3760).drop 904).drop 904) with
           | none => false
           | some M => M == Rt := by
-  have h1 : (Pm ++ Rt).take 18 = Pm := by rw [List.take_append_of_le_length (by omega)]; simp [hPm]
-  have h2 : (Pm ++ Rt).drop 18 = Rt := by rw [List.drop_append_of_le_length (by omega)]; simp [hPm]
+  have h1 : (Pm ++ Rt).take 20 = Pm := by rw [List.take_append_of_le_length (by omega)]; simp [hPm]
+  have h2 : (Pm ++ Rt).drop 20 = Rt := by rw [List.drop_append_of_le_length (by omega)]; simp [hPm]
   unfold Pure.verifyP
   rw [if_neg (by simp [hPm, hRt, hm, hs, Spec.N, MSG_LEN, SIG, LAYERS, K, A, V])]
-  simp only [show Spec.N = 18 from rfl, h1, h2, hdg, show K * (A + 1) * 18 = 3168 from rfl,
-    show 18 + 3168 = 3186 from rfl, show 4 + V * 18 + 5 * 18 = 742 from rfl]
+  simp only [show Spec.N = 20 from rfl, h1, h2, hdg, show K * (A + 1) * 20 = 3740 from rfl,
+    show 20 + 3740 = 3760 from rfl, show 4 + V * 20 + 5 * 20 = 904 from rfl]
   cases Pure.verifyLayerP Pm index 0 (Pure.forsPkFromSigP Pm (position index 0).1 (position index 0).2 idxs
-      ((sig.drop 18).take 3168)) ((sig.drop 3186).take 742) with
+      ((sig.drop 20).take 3740)) ((sig.drop 3760).take 904) with
   | none => rfl
   | some M =>
     dsimp only
-    cases Pure.verifyLayerP Pm index 1 M (((sig.drop 3186).drop 742).take 742) with
+    cases Pure.verifyLayerP Pm index 1 M (((sig.drop 3760).drop 904).take 904) with
     | none => rfl
     | some M =>
       dsimp only
-      cases Pure.verifyLayerP Pm index 2 M (((sig.drop 3186).drop 742).drop 742) with
+      cases Pure.verifyLayerP Pm index 2 M (((sig.drop 3760).drop 904).drop 904) with
       | none => rfl
       | some M => rfl
 
 
-theorem sub5646_eq (w : UInt256) : UInt256.sub (UInt256.ofNat 5646) w = UInt256.ofNat 0 ↔ w.toNat = 5646 := by
+theorem sub6732_eq (w : UInt256) : UInt256.sub (UInt256.ofNat 6732) w = UInt256.ofNat 0 ↔ w.toNat = 6732 := by
   constructor
   · intro h
     have := congrArg (fun u : UInt256 => u.val) h
     simp only [UInt256.sub] at this
-    have h' : (UInt256.ofNat 5646).val = w.val := sub_eq_zero.mp (by rw [this]; rfl)
+    have h' : (UInt256.ofNat 6732).val = w.val := sub_eq_zero.mp (by rw [this]; rfl)
     have := congrArg Fin.val h'
     exact this.symm.trans rfl
   · intro h
-    have hw : w = UInt256.ofNat 5646 := by
+    have hw : w = UInt256.ofNat 6732 := by
       apply u256_inj; rw [h]; rfl
     subst hw
     show (⟨_ - _⟩ : UInt256) = _
@@ -818,41 +809,41 @@ theorem idx_toNat (D : UInt256) (s k : ℕ) (hs : s < 256) (hk : k ≤ 32) :
   simpa using this
 
 set_option maxHeartbeats 4000000 in
-/-- **Main**: from pc 10469 with the arguments the run returns the verdict of the model. -/
+/-- **Main**: from pc 10713 with the arguments the run returns the verdict of the model. -/
 theorem main_spec {ee : ExecutionEnv} {g : Sat256} {s0 : State} {σ : AccountMap} {mem rdata : ByteArray}
     {aw : UInt256} {k C : ℕ} {PW RW M0W M1W off len : UInt256} {Pb Rb M0b M1b sig : List UInt8} {R : List UInt256}
     (hR : R.length + 100 ≤ 1024) (hP : wb32 PW Pb) (hRt : wb32 RW Rb) (hM0 : wb32 M0W M0b) (hM1 : wb32 M1W M1b)
     (hsl : sig.length = len.toNat) (hsig : memHas ee.calldata off.toNat sig)
     (hsz : off.toNat + len.toNat ≤ ee.calldata.size) (hcds : ee.calldata.size < 2 ^ 256)
-    (h : RD fork leanSphincsBytecode ee g s0 (UInt256.ofNat 10469) (PW :: RW :: M0W :: M1W :: off :: len :: R) mem aw rdata σ k C) :
-    RDret fork leanSphincsBytecode g s0 σ (Call.output (Call.zeros (Pb.drop 18) && Call.zeros (Rb.drop 18) &&
-      Call.zeros (M1b.drop 4) && Pure.verifyP (Pb.take 18 ++ Rb.take 18) (M0b ++ M1b.take 4) sig)) := by
+    (h : RD fork leanSphincsBytecode ee g s0 (UInt256.ofNat 10713) (PW :: RW :: M0W :: M1W :: off :: len :: R) mem aw rdata σ k C) :
+    RDret fork leanSphincsBytecode g s0 σ (Call.output (Call.zeros (Pb.drop 20) && Call.zeros (Rb.drop 20) &&
+      Call.zeros (M1b.drop 8) && Pure.verifyP (Pb.take 20 ++ Rb.take 20) (M0b ++ M1b.take 8) sig)) := by
   have l1 := hP.1; have l2 := hRt.1; have l3 := hM0.1; have l4 := hM1.1
-  by_cases hl : len.toNat = 5646
+  by_cases hl : len.toNat = 6732
   swap
-  · have hc : UInt256.sub (UInt256.ofNat 5646) len ≠ UInt256.ofNat 0 := fun e => hl ((sub5646_eq len).mp e)
-    obtain ⟨_, _, _, r1⟩ := leanSphincs_block_10469_taken_packed (by simp; omega) hc h
-    have r2 := leanSphincs_block_8848 (by simp [leanSphincs_block_10469_taken_stack]; omega) r1
+  · have hc : UInt256.sub (UInt256.ofNat 6732) len ≠ UInt256.ofNat 0 := fun e => hl ((sub6732_eq len).mp e)
+    obtain ⟨_, _, _, r1⟩ := leanSphincs_block_10713_taken_packed (by simp; omega) hc h
+    have r2 := leanSphincs_block_9090 (by simp [leanSphincs_block_10713_taken_stack]; omega) r1
     rw [output_false] at r2
-    have hv : Pure.verifyP (Pb.take 18 ++ Rb.take 18) (M0b ++ M1b.take 4) sig = false := by
+    have hv : Pure.verifyP (Pb.take 20 ++ Rb.take 20) (M0b ++ M1b.take 8) sig = false := by
       unfold Pure.verifyP
       rw [if_pos (Or.inr (Or.inr (by rw [hsl]; exact hl)))]
     rw [hv, Bool.and_false]; exact r2
-  have hc : UInt256.sub (UInt256.ofNat 5646) len = UInt256.ofNat 0 := (sub5646_eq len).mpr hl
+  have hc : UInt256.sub (UInt256.ofNat 6732) len = UInt256.ofNat 0 := (sub6732_eq len).mpr hl
   rw [hl] at hsl hsz
   obtain ⟨_, _, _, r0⟩ := main_start (by omega) hc h
   -- the digest
   have hdm := dmem_has (m := mem) hP hRt hM0 hM1 hsig (by omega)
-  have hDn := kec_toNat (a := ⟨0⟩) (n := UInt256.ofNat 132) hdm (by
+  have hDn := kec_toNat (a := ⟨0⟩) (n := UInt256.ofNat 120) hdm (by
     simp only [List.length_append, List.length_take, l1, l2, l3, l4, frame_len, hsl]; rfl)
-  have hdbl : (Ethereum.KEC ⟨(sig.take 18 ++ Pb.take 18 ++ Rb.take 18 ++ FRAME ++ (M0b ++ M1b.take 4)).toArray⟩).toList.length = 32 := by
+  have hdbl : (Ethereum.KEC ⟨(sig.take 20 ++ Pb.take 20 ++ Rb.take 20 ++ FRAME ++ (M0b ++ M1b.take 8)).toArray⟩).toList.length = 32 := by
     rw [EVM.byteArray_toList_eq_data, Array.length_toList, ByteArray.size_data, Reasoning.Theory.keccak_size]
   have hDn' : (dword PW RW M0W M1W off ee.calldata mem).toNat = _ := hDn
   generalize dword PW RW M0W M1W off ee.calldata mem = D at r0 hDn'
-  generalize hdb : (Ethereum.KEC ⟨(sig.take 18 ++ Pb.take 18 ++ Rb.take 18 ++ FRAME ++ (M0b ++ M1b.take 4)).toArray⟩).toList = db at hdbl hDn'
-  have hdg : Pure.digestP (sig.take 18) (Pb.take 18) (Rb.take 18) (M0b ++ M1b.take 4) =
-      ((D.toNat / 2 ^ 72 % 2 ^ 23) * 32 + D.toNat / 2 ^ 64 % 32,
-        (List.range 16).map fun c ↦ D.toNat / 2 ^ (246 - 10 * c) % 1024) := by
+  generalize hdb : (Ethereum.KEC ⟨(sig.take 20 ++ Pb.take 20 ++ Rb.take 20 ++ FRAME ++ (M0b ++ M1b.take 8)).toArray⟩).toList = db at hdbl hDn'
+  have hdg : Pure.digestP (sig.take 20) (Pb.take 20) (Rb.take 20) (M0b ++ M1b.take 8) =
+      ((D.toNat / 2 ^ 56 % 2 ^ 23) * 32 + D.toNat / 2 ^ 48 % 32,
+        (List.range 17).map fun c ↦ D.toNat / 2 ^ (246 - 10 * c) % 1024) := by
     unfold Pure.digestP
     simp only [hdb]
     rw [digest_bits db hdbl, digest_index db hdbl, ← hDn']
@@ -861,106 +852,106 @@ theorem main_spec {ee : ExecutionEnv} {g : Sat256} {s0 : State} {σ : AccountMap
     intro c hc
     rw [List.mem_range] at hc
     exact digest_idx _ c hc
-  have hPm : (Pb.take 18).length = 18 := by simp; omega
-  rw [verifyP_eq (Pb.take 18) (Rb.take 18) (M0b ++ M1b.take 4) sig hPm (by simp; omega) (by simp; omega) hsl _ _ hdg,
+  have hPm : (Pb.take 20).length = 20 := by simp; omega
+  rw [verifyP_eq (Pb.take 20) (Rb.take 20) (M0b ++ M1b.take 8) sig hPm (by simp; omega) (by simp; omega) hsl _ _ hdg,
     position0]
   -- the memory after the start
   have hwA0 := wA0_wb32 (D := D) hP
   have hFR := wb32_type hPm hwA0 4 (by norm_num)
   have hFT := wb32_type hPm hwA0 3 (by norm_num)
-  have hP8 : ∀ (m : ByteArray) (a : ℕ), memHas (PW.toByteArray.write 0 m a 32) a ((Pb.take 18).take 8) := by
+  have hP8 : ∀ (m : ByteArray) (a : ℕ), memHas (PW.toByteArray.write 0 m a 32) a ((Pb.take 20).take 10) := by
     intro m a
-    have := memHas_take (memHas_wb32 hP m a) 8
-    rw [List.take_take, show min 8 18 = 8 from rfl]; exact this
+    have := memHas_take (memHas_wb32 hP m a) 10
+    rw [List.take_take, show min 10 20 = 10 from rfl]; exact this
   have h00 : memHas ((UInt256.lor (wA0 PW D) (UInt256.ofNat (4 * 2 ^ 96))).toByteArray.write 0
       (PW.toByteArray.write 0 (PW.toByteArray.write 0 (dmem PW RW M0W M1W off ee.calldata mem) (⟨0⟩ : UInt256).toNat 32)
-        (UInt256.ofNat 96).toNat 32) (UInt256.ofNat 104).toNat 32) 0 ((Pb.take 18).take 8) := by
+        (UInt256.ofNat 96).toNat 32) (UInt256.ofNat 106).toNat 32) 0 ((Pb.take 20).take 10) := by
     refine memHas_wword_frame (memHas_wword_frame (hP8 _ _) _ _ ?_) _ _ ?_ <;> left <;>
       simp only [List.length_take, hPm, show (UInt256.ofNat 96).toNat = 96 from rfl,
-        show (UInt256.ofNat 104).toNat = 104 from rfl, show (⟨0⟩ : UInt256).toNat = 0 from rfl] <;> omega
+        show (UInt256.ofNat 106).toNat = 106 from rfl, show (⟨0⟩ : UInt256).toNat = 0 from rfl] <;> omega
   have h096 : memHas ((UInt256.lor (wA0 PW D) (UInt256.ofNat (4 * 2 ^ 96))).toByteArray.write 0
       (PW.toByteArray.write 0 (PW.toByteArray.write 0 (dmem PW RW M0W M1W off ee.calldata mem) (⟨0⟩ : UInt256).toNat 32)
-        (UInt256.ofNat 96).toNat 32) (UInt256.ofNat 104).toNat 32) 96
-      (Pb.take 18 ++ adrs 0 (D.toNat / 2 ^ 72 % 2 ^ 23) FORS_ROOTS (D.toNat / 2 ^ 64 % 2 ^ 5)) := by
+        (UInt256.ofNat 96).toNat 32) (UInt256.ofNat 106).toNat 32) 96
+      (Pb.take 20 ++ adrs 0 (D.toNat / 2 ^ 56 % 2 ^ 23) FORS_ROOTS (D.toNat / 2 ^ 48 % 2 ^ 5)) := by
     refine memHas_P_adrs hPm (memHas_wword_frame (hP8 _ _) _ _ (by
       left; simp only [List.length_take, hPm, show (UInt256.ofNat 96).toNat = 96 from rfl,
-        show (UInt256.ofNat 104).toNat = 104 from rfl]; omega)) ?_
+        show (UInt256.ofNat 106).toNat = 106 from rfl]; omega)) ?_
     exact memHas_wb32 hFR _ _
-  -- the 16 calls of `fors`
-  have hsigF : memHas ee.calldata (off.toNat + 18) ((sig.drop 18).take 3168) :=
+  -- the 17 calls of `fors`
+  have hsigF : memHas ee.calldata (off.toNat + 20) ((sig.drop 20).take 3740) :=
     memHas_take (memHas_drop hsig _ (by omega)) _
-  obtain ⟨w15, m1, _, _, _, r1, hw15, h10, h196⟩ := fors_loop (A := adrs 0 (D.toNat / 2 ^ 72 % 2 ^ 23) FORS_ROOTS (D.toNat / 2 ^ 64 % 2 ^ 5))
+  obtain ⟨w15, m1, _, _, _, r1, hw15, h10, h196⟩ := fors_loop (A := adrs 0 (D.toNat / 2 ^ 56 % 2 ^ 23) FORS_ROOTS (D.toNat / 2 ^ 48 % 2 ^ 5))
     (adrs_length _ _ _ _ _ _) (by simp; omega) (leanSphincsJumpdest rfl rfl) hPm (by simp; omega) hsigF (by omega) hcds
     hFT h00 h096 r0
-  obtain ⟨_, _, _, r2⟩ := leanSphincs_block_11221_packed (by simp; omega) r1
+  obtain ⟨_, _, _, r2⟩ := leanSphincs_block_11461_packed (by simp; omega) r1
   -- the FORS key
-  have hfl := flat_length (P := Pb.take 18) (tree := D.toNat / 2 ^ 72 % 2 ^ 23) (leaf := D.toNat / 2 ^ 64 % 2 ^ 5) (D := D)
-    (sigF := (sig.drop 18).take 3168) (by simp; omega) 15 (by omega)
-  have hPA : (Pb.take 18 ++ adrs 0 (D.toNat / 2 ^ 72 % 2 ^ 23) FORS_ROOTS (D.toNat / 2 ^ 64 % 2 ^ 5)).length = 40 := by
+  have hfl := flat_length (P := Pb.take 20) (tree := D.toNat / 2 ^ 56 % 2 ^ 23) (leaf := D.toNat / 2 ^ 48 % 2 ^ 5) (D := D)
+    (sigF := (sig.drop 20).take 3740) (by simp; omega) 16 (by omega)
+  have hPA : (Pb.take 20 ++ adrs 0 (D.toNat / 2 ^ 56 % 2 ^ 23) FORS_ROOTS (D.toNat / 2 ^ 48 % 2 ^ 5)).length = 42 := by
     simp [hPm, adrs_length]
-  have hbuf : memHas (w15.toByteArray.write 0 m1 (UInt256.ofNat 406).toNat 32) (UInt256.ofNat 96).toNat
-      (Pb.take 18 ++ adrs 0 (D.toNat / 2 ^ 72 % 2 ^ 23) FORS_ROOTS (D.toNat / 2 ^ 64 % 2 ^ 5) ++
-        (List.range 16).flatMap (mroot (Pb.take 18) (D.toNat / 2 ^ 72 % 2 ^ 23) (D.toNat / 2 ^ 64 % 2 ^ 5) D.toNat
-          ((sig.drop 18).take 3168))) := by
-    rw [show (UInt256.ofNat 406).toNat = 406 from rfl, show (UInt256.ofNat 96).toNat = 96 from rfl, flatMap_range_succ,
+  have hbuf : memHas (w15.toByteArray.write 0 m1 (UInt256.ofNat 458).toNat 32) (UInt256.ofNat 96).toNat
+      (Pb.take 20 ++ adrs 0 (D.toNat / 2 ^ 56 % 2 ^ 23) FORS_ROOTS (D.toNat / 2 ^ 48 % 2 ^ 5) ++
+        (List.range 17).flatMap (mroot (Pb.take 20) (D.toNat / 2 ^ 56 % 2 ^ 23) (D.toNat / 2 ^ 48 % 2 ^ 5) D.toNat
+          ((sig.drop 20).take 3740))) := by
+    rw [show (UInt256.ofNat 458).toNat = 458 from rfl, show (UInt256.ofNat 96).toNat = 96 from rfl, flatMap_range_succ,
       ← List.append_assoc, memHas_append]
     refine ⟨memHas_wword_frame h196 _ _ (by left; simp only [List.length_append, hfl, hPA]; omega), ?_⟩
     rw [List.length_append, hPA, hfl]
     exact memHas_wword hw15 _ _
-  have hFPK := kec_wrep (n := UInt256.ofNat 328) hbuf (by
-    rw [List.length_append, hPA, flat_length (by simp; omega) 16 le_rfl]; rfl)
-  replace hFPK : wrep (keccakWord (UInt256.ofNat 96) (UInt256.ofNat 328) (w15.toByteArray.write 0 m1 (UInt256.ofNat 406).toNat 32))
-      (Pure.forsPkFromSigP (Pb.take 18) (D.toNat / 2 ^ 72 % 2 ^ 23) (D.toNat / 2 ^ 64 % 2 ^ 5)
-        ((List.range 16).map fun c ↦ D.toNat / 2 ^ (246 - 10 * c) % 1024) ((sig.drop 18).take 3168)) := by
+  have hFPK := kec_wrep (n := UInt256.ofNat 382) hbuf (by
+    rw [List.length_append, hPA, flat_length (by simp; omega) 17 le_rfl]; rfl)
+  replace hFPK : wrep (keccakWord (UInt256.ofNat 96) (UInt256.ofNat 382) (w15.toByteArray.write 0 m1 (UInt256.ofNat 458).toNat 32))
+      (Pure.forsPkFromSigP (Pb.take 20) (D.toNat / 2 ^ 56 % 2 ^ 23) (D.toNat / 2 ^ 48 % 2 ^ 5)
+        ((List.range 17).map fun c ↦ D.toNat / 2 ^ (246 - 10 * c) % 1024) ((sig.drop 20).take 3740)) := by
     rw [forsPk_eq _ _ _ _ _ (by simp; omega), thP_eq]; exact hFPK
-  have h20 : memHas (w15.toByteArray.write 0 m1 (UInt256.ofNat 406).toNat 32) 0 ((Pb.take 18).take 8) :=
-    memHas_wword_frame h10 _ _ (by left; simp only [List.length_take, hPm, show (UInt256.ofNat 406).toNat = 406 from rfl]; omega)
-  have h296 : memHas (w15.toByteArray.write 0 m1 (UInt256.ofNat 406).toNat 32) 96 ((Pb.take 18).take 8) := by
-    have := memHas_take hbuf 8
+  have h20 : memHas (w15.toByteArray.write 0 m1 (UInt256.ofNat 458).toNat 32) 0 ((Pb.take 20).take 10) :=
+    memHas_wword_frame h10 _ _ (by left; simp only [List.length_take, hPm, show (UInt256.ofNat 458).toNat = 458 from rfl]; omega)
+  have h296 : memHas (w15.toByteArray.write 0 m1 (UInt256.ofNat 458).toNat 32) 96 ((Pb.take 20).take 10) := by
+    have := memHas_take hbuf 10
     rwa [List.append_assoc, List.take_append_of_le_length (by omega)] at this
   -- layer 0
-  have hp0 : (off + UInt256.ofNat 3186).toNat = off.toNat + 3186 := off_toNat 3186 (by omega) hcds
-  have hsig0 : memHas ee.calldata (off + UInt256.ofNat 3186).toNat ((sig.drop 3186).take 742) := by
+  have hp0 : (off + UInt256.ofNat 3760).toNat = off.toNat + 3760 := off_toNat 3760 (by omega) hcds
+  have hsig0 : memHas ee.calldata (off + UInt256.ofNat 3760).toNat ((sig.drop 3760).take 904) := by
     rw [hp0]; exact memHas_take (memHas_drop hsig _ (by omega)) _
   rcases layer_spec 5 (by norm_num) (by norm_num) (position0 D.toNat) (by simp; omega) (leanSphincsJumpdest rfl rfl) hPm
       (by simp; omega) hsig0 (by rw [hp0]; omega) hcds h20 h296 hwA0 hFPK (wb32_type hPm (wT0_wb32 (D := D) hP) 2 (by norm_num))
-      (idx_toNat D 64 5 (by norm_num) (by norm_num)) (Nat.mod_lt _ (by norm_num))
-      (by rw [off_toNat 3838 (by omega) hcds, hp0])
-      (fun w m' aw k C r => leanSphincs_block_11242_packed (by simp; omega) r)
+      (idx_toNat D 48 5 (by norm_num) (by norm_num)) (Nat.mod_lt _ (by norm_num))
+      (by rw [off_toNat 4564 (by omega) hcds, hp0])
+      (fun w m' aw k C r => leanSphincs_block_11482_packed (by simp; omega) r)
       (fun v m' aw k C r => path5_run (by simp; omega) (leanSphincsJumpdest rfl rfl) r) r2
     with ⟨hn, hr⟩ | ⟨pk1, hpk1, w1, m3, _, _, _, r3, hw1, h30, h396⟩
   · rw [hn]; simpa using hr
   rw [hpk1]; dsimp only
   -- layer 1
-  obtain ⟨_, _, _, r4⟩ := leanSphincs_block_11264_packed (by simp; omega) r3
-  have hp1 : (off + UInt256.ofNat 3928).toNat = off.toNat + 3928 := off_toNat 3928 (by omega) hcds
-  have hsig1 : memHas ee.calldata (off + UInt256.ofNat 3928).toNat (((sig.drop 3186).drop 742).take 742) := by
+  obtain ⟨_, _, _, r4⟩ := leanSphincs_block_11504_packed (by simp; omega) r3
+  have hp1 : (off + UInt256.ofNat 4664).toNat = off.toNat + 4664 := off_toNat 4664 (by omega) hcds
+  have hsig1 : memHas ee.calldata (off + UInt256.ofNat 4664).toNat (((sig.drop 3760).drop 904).take 904) := by
     rw [hp1, List.drop_drop]; exact memHas_take (memHas_drop hsig _ (by omega)) _
   rcases layer_spec 5 (by norm_num) (by norm_num) (position1 D.toNat) (by simp; omega) (leanSphincsJumpdest rfl rfl) hPm
       (by simp; omega) hsig1 (by rw [hp1]; omega) hcds h30 h396 (wA1_wb32 (D := D) hP) hw1 (wT1_wb32 (D := D) hP)
-      (idx_toNat D 72 5 (by norm_num) (by norm_num)) (Nat.mod_lt _ (by norm_num))
-      (by rw [off_toNat 4580 (by omega) hcds, hp1])
-      (fun w m' aw k C r => leanSphincs_block_11368_packed (by simp; omega) r)
+      (idx_toNat D 56 5 (by norm_num) (by norm_num)) (Nat.mod_lt _ (by norm_num))
+      (by rw [off_toNat 5468 (by omega) hcds, hp1])
+      (fun w m' aw k C r => leanSphincs_block_11608_packed (by simp; omega) r)
       (fun v m' aw k C r => path5_run (by simp; omega) (leanSphincsJumpdest rfl rfl) r) r4
     with ⟨hn, hr⟩ | ⟨pk2, hpk2, w2, m5, _, _, _, r5, hw2, h50, h596⟩
   · rw [hn]; simpa using hr
   rw [hpk2]; dsimp only
   -- layer 2
-  obtain ⟨_, _, _, r6⟩ := leanSphincs_block_11390_packed (by simp; omega) r5
-  have hp2 : (off + UInt256.ofNat 4670).toNat = off.toNat + 4670 := off_toNat 4670 (by omega) hcds
-  have hsig2 : memHas ee.calldata (off + UInt256.ofNat 4670).toNat (((sig.drop 3186).drop 742).drop 742) := by
+  obtain ⟨_, _, _, r6⟩ := leanSphincs_block_11630_packed (by simp; omega) r5
+  have hp2 : (off + UInt256.ofNat 5568).toNat = off.toNat + 5568 := off_toNat 5568 (by omega) hcds
+  have hsig2 : memHas ee.calldata (off + UInt256.ofNat 5568).toNat (((sig.drop 3760).drop 904).drop 904) := by
     rw [hp2, List.drop_drop, List.drop_drop]; exact memHas_drop hsig _ (by omega)
   rcases layer_spec 18 (by norm_num) (by norm_num) (position2 D.toNat) (by simp; omega) (leanSphincsJumpdest rfl rfl) hPm
       (by simp; omega) hsig2 (by rw [hp2]; omega) hcds h50 h596 (wA2_wb32 (D := D) hP) hw2 (wT2_wb32 hP)
-      (idx_toNat D 77 18 (by norm_num) (by norm_num)) (Nat.mod_lt _ (by norm_num))
-      (by rw [off_toNat 5322 (by omega) hcds, hp2])
-      (fun w m' aw k C r => leanSphincs_block_11445_packed (by simp; omega) r)
+      (idx_toNat D 61 18 (by norm_num) (by norm_num)) (Nat.mod_lt _ (by norm_num))
+      (by rw [off_toNat 6372 (by omega) hcds, hp2])
+      (fun w m' aw k C r => leanSphincs_block_11685_packed (by simp; omega) r)
       (fun v m' aw k C r => path18_run (by simp; omega) (leanSphincsJumpdest rfl rfl) r) r6
     with ⟨hn, hr⟩ | ⟨pk3, hpk3, w3, m7, _, _, _, r7, hw3, -, -⟩
   · rw [hn]; simpa using hr
   rw [hpk3]; dsimp only
   -- the verdict
-  have r8 := leanSphincs_block_11460 (by simp; omega) r7
+  have r8 := leanSphincs_block_11700 (by simp; omega) r7
   rw [verdict hw3 hP hRt hM1, output_bool] at r8
   exact r8
 

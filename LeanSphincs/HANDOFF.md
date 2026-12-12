@@ -32,7 +32,7 @@ specification and no refinement statement: the theorem relates the EVM to the mo
 | Stub | File | Content |
 |---|---|---|
 | `trace_entry_revert`, `trace_entry` | `Entry.lean` | pcs 0 to 168: the run reverts, or reaches the body with the arguments on the stack, as `Call.decode?` says |
-| `trace_body` | `Body.lean` | pcs 169 to 11480: from the body's entry, `RETURN` of `Call.output (Call.accepts a)` |
+| `trace_body` | `Body.lean` | pcs 169 to 11720: from the body's entry, `RETURN` of `Call.output (Call.accepts a)` |
 | `digestBytes_keccak256`, `run_keccak256` | `KeccakBridge.lean` | the model's Keccak-256 is evmlean's `KEC` |
 | `leanSphincsCreation_deploys` | `Constructor.lean` | the creation code returns the runtime code |
 
@@ -42,14 +42,16 @@ specification and no refinement statement: the theorem relates the EVM to the mo
 
 | | |
 |---|---|
-| Contract | `evm/src/LeanSphincs.sol` of `ethereum/lean-sphincs` at `d5038096b1fd0e4a0654716afdf227162ab6bee2` (its `main` on 2026-12-11) |
+| Contract | `evm/src/LeanSphincs.sol` of `ethereum/lean-sphincs` at `fa413ef374501b45d31d3c045ed767d13375a438` (head of pull request 90, branch `sphincs-160`) |
 | Compiler | solc 0.8.39+commit.ce47f2c8, via-IR, optimizer on with 1,000,000 runs, EVM version `cancun`, metadata hash `ipfs`: the settings of upstream's `evm/foundry.toml` |
-| Runtime code | 11,535 bytes: 11,482 executable (the last is `INVALID`, unreachable) and 53 of metadata |
-| Creation code | 11,561 bytes: 26, then the runtime code |
+| Runtime code | 11,775 bytes: 11,722 executable (the last is `INVALID`, unreachable) and 53 of metadata |
+| Creation code | 11,801 bytes: 26, then the runtime code |
 | Model | `formal/Scheme/Spec.lean` of the same commit, required as upstream's `formal/` package (`leansphincs`, pinned in `lakefile.toml`) |
 
-Both codes are byte-identical to the output of `forge build` on upstream's `evm/` (checked in
-the scaffolding session; forge is not needed again). The pinned sources are under
+Both codes were compiled with solc 0.8.39 and the settings of upstream's `evm/foundry.toml`, which
+are those of `forge build`. The first version of this proof, at upstream's
+`d5038096`, checked them against `forge build`; forge was not run again for pull request 90.
+The pinned sources are under
 `.lake/packages/leansphincs/`, the checkout of upstream that `lakefile.toml` pins (after
 `lake build` or `lake update`); `sources.sha256` has their hashes.
 
@@ -90,7 +92,7 @@ runtime code 41 bytes shorter than upstream's.
 | 113 | `iszero(slt(off + 35, calldatasize))` | `off + 35 ≥ calldatasize`, or `calldatasize ≥ 2^255` |
 | 124 | `len := calldataload(off + 4)`; `len > 2^64 - 1` | the length is `2^64` or more |
 | 145 | `off + len + 36 > calldatasize` | the signature runs past the calldata |
-| 157 | jumps to 10469 with `P, root, m0, m1, off + 36, len` on the stack, top first | |
+| 157 | jumps to 10713 with `P, root, m0, m1, off + 36, len` on the stack, top first | |
 
 Every revert is `revert(0, 0)` (pcs 13, 32 and 165). What follows from this, and is in
 `Call.decode?`:
@@ -103,17 +105,17 @@ Every revert is `revert(0, 0)` (pcs 13, 32 and 165). What follows from this, and
   `trailing_bytes` return `true`.
 - **Static mode is not checked**: the contract writes no state.
 
-The body then returns `false`, without reverting, for a signature of another length than 5,646
-(pc 10469), and for a signature whose digits on some layer do not sum to 340 (pc 6641), both
-through pc 8848 (`mstore(0, 0) return(0, 32)`). Its last block (pc 11460) returns
+The body then returns `false`, without reverting, for a signature of another length than 6,732
+(pc 10713), and for a signature whose digits on some layer do not sum to 375 (pc 6641), both
+through pc 9090 (`mstore(0, 0) return(0, 32)`). Its last block (pc 11700) returns
 
 ```
-and(eq(and(h, 0xff…ff0000…00), root), iszero(or(shl(144, P), shl(32, m1))))
+and(eq(and(h, 0xff…ff0000…00), root), iszero(or(shl(160, P), shl(64, m1))))
 ```
 
-which is where `Call.accepts` takes its three zero checks from: the 14 low bytes of `root`
-because the computed root, masked to 18 bytes, is compared with the whole word, those of `P`
-and the 28 low bytes of `m1` by the two shifts.
+which is where `Call.accepts` takes its three zero checks from: the 12 low bytes of `root`
+because the computed root, masked to 20 bytes, is compared with the whole word, those of `P`
+and the 24 low bytes of `m1` by the two shifts.
 
 ## 4. The body: routines, conventions, memory
 
@@ -123,13 +125,13 @@ routine returns with `SWAP1 JUMP`, its result in place of them.
 
 | pcs | Routine | Stack at entry, top first | Summaries | Calls |
 |---|---|---|---|---|
-| 169–884 | `fors(t, base, p)` | `t, base, p, ret` | 169, 352, 509, 661, 851 (`RuntimeBlocks_002`) | 16, from main |
-| 885–6640 | `chain(d, v)` | `d, v, ret` | 39 (`_002` to `_004`) | 36, from `wots` |
-| 6641–8847 | `wots(M, p, base)` | `M, p, base, ret` | 38 (`_004` to `_006`) | 3, from main |
-| 8848–8855 | return `false` | any | 8848 (`_006`) | jumped to from 6641 and 10469 |
-| 8856–9205 | `path5(h0, e, p, base)` | `h0, e, p, base, ret` | 8856, 9042, 9195 (`_006`, `_007`) | 2, from main |
-| 9206–10468 | `path18(h0, e, p, base)` | `h0, e, p, base, ret` | 8 (`_007`) | 1, from main |
-| 10469–11480 | main | `P, root, m0, m1, sig.offset, sig.length` | 25 (`_007`, `_008`) | |
+| 169–884 | `fors(t, base, p)` | `t, base, p, ret` | 169, 352, 509, 661, 851 (`RuntimeBlocks_002`) | 17, from main |
+| 885–6640 | `chain(d, v)` | `d, v, ret` | 39 (`_002` to `_004`) | 40, from `wots` |
+| 6641–9089 | `wots(M, p, base)` | `M, p, base, ret` | 42 (`_004` to `_007`) | 3, from main |
+| 9090–9097 | return `false` | any | 9090 (`_007`) | jumped to from 6641 and 10713 |
+| 9098–9447 | `path5(h0, e, p, base)` | `h0, e, p, base, ret` | 9098, 9284, 9437 (`_007`) | 2, from main |
+| 9448–10712 | `path18(h0, e, p, base)` | `h0, e, p, base, ret` | 8 (`_007`) | 1, from main |
+| 10713–11720 | main | `P, root, m0, m1, sig.offset, sig.length` | 26 (`_007` to `_009`) | |
 
 A summary is one basic block, or a segment of a long one (the generator splits them); the names
 are `leanSphincs_block_<pc>`, with `_taken` and `_fallthrough` at a `JUMPI`, and
@@ -140,25 +142,25 @@ are `leanSphincs_block_<pc>`, with `_taken` and `_fallthrough` at a `JUMPI`, and
 - **`chain`** is a tree of comparisons of the digit `d` (its top 4 bits) with 16 leaves; the
   leaf of digit `x` runs the `15 - x` steps from position `x`, each step written out with its
   position as a constant. Digit 15 is pc 1002, which returns `v` and writes nothing. The 16
-  leaves are 120 steps in all, of one shape: `mstore(0x27, j << 248) mstore(0x28, v)
-  v := keccak256(0, 0x3a)`.
-- **`wots`** hashes the digits (pc 6641), sums them in lanes, and jumps to 8848 if the sum is
-  not 340. Then 36 calls of `chain`, which return to 6832, 6888, …, 8784 and 8835; each of these
-  blocks stores the chain's end 18 bytes after the one before, from `0x88`, and pc 8835 then
-  hashes the `0x2b0` bytes from `0x60` and returns.
+  leaves are 120 steps in all, of one shape: `mstore(0x29, j << 248) mstore(0x2a, v)
+  v := keccak256(0, 0x3e)`.
+- **`wots`** hashes the digits (pc 6641), sums them in lanes, and jumps to 9090 if the sum is
+  not 375. Then 40 calls of `chain`, which return to 6840, 6896, …, 9026 and 9077; each of these
+  blocks stores the chain's end 20 bytes after the one before, from `0x8a`, and pc 9077 then
+  hashes the `0x34a` bytes from `0x60` and returns.
 - **`fors`, `path5`, `path18`** are 11, 5 and 18 levels of one shape (the value on the left or
   on the right by the low bit of the index, the sibling copied from the calldata).
-- **main**: the digest (pc 10483), 16 calls of `fors` (which return to 10818, 10844, …, 11202
-  and 11221), the hash of the FORS roots and the first `wots` (11221), then `path5` (11242), `wots` (11264),
-  `path5` (11368), `wots` (11390), `path18` (11445) and the result (11460).
+- **main**: the digest (pc 10727), 17 calls of `fors` (which return to 11029, 11055, …, 11442
+  and 11461), the hash of the FORS roots and the first `wots` (11461), then `path5` (11482), `wots` (11504),
+  `path5` (11608), `wots` (11630), `path18` (11685) and the result (11700).
 
 **Memory.** The body uses memory from 0 without allocating; the docstring of `verifier_source`
 in upstream's `evm/gen.py` states the layout and why each write is safe,
-and is the text to formalize. In short: `P` at `0x00`, the 22-byte address at `0x12` (written as
-the low bytes of a word at `0x08`, or by its bytes at `0x23` and `0x27`), the payload at `0x28`;
-a chain step or a FORS leaf hashes `0x3a` bytes from 0, a node `0x4c`. From `0x60` there is one
+and is the text to formalize. In short: `P` at `0x00`, the 22-byte address at `0x14` (written as
+the low bytes of a word at `0x0a`, or by its bytes at `0x25` and `0x29`), the payload at `0x2a`;
+a chain step or a FORS leaf hashes `0x3e` bytes from 0, a node `0x52`. From `0x60` there is one
 buffer, the input of the FORS key and then of each one-time key. A hash value is kept as a
-32-byte word of which 18 bytes count, and the invariant every trace needs is that the 14 bytes
+32-byte word of which 20 bytes count, and the invariant every trace needs is that the 12 bytes
 after them never enter a hash: they are overwritten first, or lie past the hashed length.
 
 **The model's side.** In the model these are `Spec.forsPkFromSig` (with `forsNode`, `climb`),
@@ -178,13 +180,11 @@ lake env lean --run LeanSphincs/VectorTest.lean     # about 5 minutes
 ```
 
 ```
-LeanSphincs vectors (LeanSphincs/vectors/cases.txt): 93 cases, 93 pass (15 return true, 59 return false, 19 revert), 0 fail
+LeanSphincs vectors (LeanSphincs/vectors/cases.txt): 96 cases, 96 pass (16 return true, 61 return false, 19 revert), 0 fail
 ```
 
-34 cases are upstream's (`evm/test/LeanSphincs.t.sol`: 9 signatures of the Python reference
-that verify, among them one at the second counter and four at fixed leaves of the top tree, and
-25 that do not: a digit sum one below and one above the target on each layer, and a root that
-differs in one bit). 59 are derived in `vectors/select_vectors.py` from the first: the other
+37 cases are upstream's (`evm/test/LeanSphincs.t.sol`: 10 signatures of the Python reference
+that verify and 27 that do not). 59 are derived in `vectors/select_vectors.py` from the first: the other
 call modes, calldata sizes, selectors, offsets and lengths around each check of section 3, the
 bytes that must be zero, and a bit of the key, of the message and of each part of the signature.
 A case passes when the EVM run, the model and the outcome the case states agree; on a successful
@@ -216,17 +216,17 @@ helpers of evmlean's file are `private`. The `#guard` of `KeccakBridge.lean` che
 statements on 15 lengths around the block boundaries.
 
 **One lemma per shape.** The code is unrolled but generated: 120 chain steps, 33 tree levels
-(10, 5 and 18) and 36 + 16 stores of a routine's result are instances of a few shapes. The summaries are per
+(10, 5 and 18) and 40 + 17 stores of a routine's result are instances of a few shapes. The summaries are per
 block, so the instances have to be stated over them; a lemma for a shape, parametric in the
 position and the memory, is what keeps `trace_body` from being 11,000 bytes of case analysis.
 The memory terms of the long segments (`leanSphincs_block_169_memory` and the like) are deep
 chains of writes; `Reasoning/MemCascade.lean` is the library's tool for them.
 
 **No gas bound** (`noGasBound` in the prompt's terms). Every memory offset is a constant, the
-highest write ending at `0x31e`, and every calldata offset is `sig.offset` plus a constant below
-5,646 with `sig.offset < 2^64 + 36`, so no address arithmetic can wrap. Past the entry code,
+highest write ending at `0x3b6`, and every calldata offset is `sig.offset` plus a constant below
+6,732 with `sig.offset < 2^64 + 36`, so no address arithmetic can wrap. Past the entry code,
 every `calldataload` and `calldatacopy` reads inside the signature, which `Call.decode?` places
-inside the calldata; a `calldataload` of an 18-byte value also reads the 14 bytes after it,
+inside the calldata; a `calldataload` of a 20-byte value also reads the 12 bytes after it,
 which are the next bytes of the signature and are never hashed.
 
 **Trusted base.** Nothing is assumed: no axiom, no `Trusted.lean`. The accepted axioms are those

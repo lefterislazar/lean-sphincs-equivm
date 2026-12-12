@@ -21,9 +21,13 @@ import os
 import re
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-TEST = os.path.join(HERE, "..", "contracts", "lean-sphincs", "evm", "test", "LeanSphincs.t.sol")
+TEST = os.path.join(HERE, "..", "..", ".lake", "packages", "leansphincs", "evm", "test", "LeanSphincs.t.sol")
 SELECTOR = bytes.fromhex("f2fd7e98")
-SIG = 5646
+# The parameters of `formal/Scheme/Spec.lean`: hash bytes, FORS trees and height, chains, layers
+# (bottom first), message bytes.
+N, K, A, V, LAYERS, MSG_LEN = 20, 17, 10, 40, [5, 5, 18], 40
+SIG = N + K * (A + 1) * N + sum(4 + V * N + h * N for h in LAYERS)
+PADDED = SIG + (-SIG % 32)
 WORD = r"0x([0-9a-f]{64})"
 ARGS = rf"{WORD}, {WORD}, {WORD}, {WORD},\s*hex\"([0-9a-f]*)\""
 
@@ -62,7 +66,7 @@ def flip(data, byte, bit=0):
 
 def derived(P, root, m0, m1, sig):
     good = encode(P, root, m0, m1, sig)
-    assert len(good) == 196 + 5664 and len(sig) == SIG
+    assert len(good) == 196 + PADDED and len(sig) == SIG == 6732
     out = []
 
     def case(label, outcome, calldata, value=0, static=0):
@@ -92,39 +96,44 @@ def derived(P, root, m0, m1, sig):
     # the length of the signature and the end of the calldata
     case("length_2_64", "revert", encode(P, root, m0, m1, sig, length=2**64))
     case("length_max", "revert", encode(P, root, m0, m1, sig, length=2**256 - 1))
-    case("length_past_end", "revert", encode(P, root, m0, m1, sig, length=5665))
-    case("length_to_end", "false", encode(P, root, m0, m1, sig, length=5664))
+    case("length_past_end", "revert", encode(P, root, m0, m1, sig, length=PADDED + 1))
+    case("length_to_end", "false", encode(P, root, m0, m1, sig, length=PADDED))
     case("length_0", "false", encode(P, root, m0, m1, sig, length=0))
-    case("length_5645", "false", encode(P, root, m0, m1, sig, length=5645))
-    case("length_5647", "false", encode(P, root, m0, m1, sig, length=5647))
+    case(f"length_{SIG - 1}", "false", encode(P, root, m0, m1, sig, length=SIG - 1))
+    case(f"length_{SIG + 1}", "false", encode(P, root, m0, m1, sig, length=SIG + 1))
     case("no_padding", "true", encode(P, root, m0, m1, sig, tail=b""))
     case("one_byte_short", "revert", encode(P, root, m0, m1, sig, tail=b"")[:-1])
-    case("dirty_padding", "true", encode(P, root, m0, m1, sig, tail=b"\xff" * 18))
+    case("dirty_padding", "true", encode(P, root, m0, m1, sig, tail=b"\xff" * (PADDED - SIG)))
     case("trailing_bytes", "true", good + b"\xa5" * 100)
     case("signature_one_byte_longer", "false", encode(P, root, m0, m1, sig + b"\x00"))
     case("signature_one_byte_shorter", "false", encode(P, root, m0, m1, sig[:-1]))
     # bytes that must be zero
     case("P_low_byte", "false", flip(good, 4 + 31))
-    case("P_byte_18", "false", flip(good, 4 + 18, 7))
+    case(f"P_byte_{N}", "false", flip(good, 4 + N, 7))
     case("root_low_byte", "false", flip(good, 36 + 31))
-    case("root_byte_18", "false", flip(good, 36 + 18, 7))
+    case(f"root_byte_{N}", "false", flip(good, 36 + N, 7))
     case("m1_low_byte", "false", flip(good, 100 + 31))
-    case("m1_byte_4", "false", flip(good, 100 + 4, 7))
+    case(f"m1_byte_{MSG_LEN - 32}", "false", flip(good, 100 + MSG_LEN - 32, 7))
     # the key and the message
     case("P_bit", "false", flip(good, 4))
-    case("P_byte_17", "false", flip(good, 4 + 17))
+    case(f"P_byte_{N - 1}", "false", flip(good, 4 + N - 1))
     case("root_bit", "false", flip(good, 36))
-    case("root_byte_17", "false", flip(good, 36 + 17))
+    case(f"root_byte_{N - 1}", "false", flip(good, 36 + N - 1))
     case("m0_bit", "false", flip(good, 68))
     case("m0_last_byte", "false", flip(good, 68 + 31))
     case("m1_bit", "false", flip(good, 100))
-    case("m1_byte_3", "false", flip(good, 100 + 3))
+    case(f"m1_byte_{MSG_LEN - 33}", "false", flip(good, 100 + MSG_LEN - 33))
     # the signature: the randomizer, a FORS secret and a FORS sibling, and in each layer the
     # counter, a chain value and a sibling of the path
-    places = [("R", 0), ("R_last", 17), ("fors_secret_0", 18), ("fors_sibling_15", 18 + 15 * 198 + 190)]
-    for layer, start in enumerate([3186, 3928, 4670]):
-        places += [(f"counter_{layer}", start + 3), (f"chain_{layer}", start + 4 + 35 * 18),
-                   (f"path_{layer}", start + 652)]
+    tree = (A + 1) * N
+    places = [("R", 0), ("R_last", N - 1), ("fors_secret_0", N),
+              (f"fors_sibling_{K - 1}", N + (K - 1) * tree + tree - 8)]
+    start = N + K * tree
+    for layer, h in enumerate(LAYERS):
+        places += [(f"counter_{layer}", start + 3), (f"chain_{layer}", start + 4 + (V - 1) * N),
+                   (f"path_{layer}", start + 4 + V * N)]
+        start += 4 + V * N + h * N
+    assert start == SIG
     places.append(("last_byte", SIG - 1))
     for label, at in places:
         case("sig_" + label, "false", flip(good, 196 + at))
@@ -133,7 +142,7 @@ def derived(P, root, m0, m1, sig):
 
 def main():
     cases = upstream()
-    assert len([c for c in cases if c[1] == "true"]) == 9 and len(cases) == 34, len(cases)
+    assert len([c for c in cases if c[1] == "true"]) == 10 and len(cases) == 37, len(cases)
     lines = [f"{label} {outcome} 0 0 {encode(*args).hex()}" for label, outcome, args in cases]
     lines += [f"{label} {outcome} {value} {static} {calldata.hex() or '-'}"
               for label, outcome, value, static, calldata in derived(*cases[0][2])]

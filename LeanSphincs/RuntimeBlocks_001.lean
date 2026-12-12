@@ -636,7 +636,7 @@ def leanSphincs_block_157_stack {x0 : UInt256} {x1 : UInt256} {x2 : UInt256} {x3
 theorem leanSphincs_block_157 {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 x1 x2 x3 x4 : UInt256} {R : List UInt256}
     (hstack : R.length + 6 ≤ 1024)
     (h : RD fork LeanSphincs.leanSphincsBytecode ee g s0 (UInt256.ofNat 157) (x0 :: x1 :: x2 :: x3 :: x4 :: R) mem aw rdata σ k C)
-    : RD fork LeanSphincs.leanSphincsBytecode ee g s0 (UInt256.ofNat 10469) (leanSphincs_block_157_stack (x0 := x0) (x1 := x1) (x2 := x2) (x3 := x3) (x4 := x4) (R := R)) mem aw rdata σ (k + 5) (C + ((20))) := by
+    : RD fork LeanSphincs.leanSphincsBytecode ee g s0 (UInt256.ofNat 10713) (leanSphincs_block_157_stack (x0 := x0) (x1 := x1) (x2 := x2) (x3 := x3) (x4 := x4) (R := R)) mem aw rdata σ (k + 5) (C + ((20))) := by
   let r0 := h
   have d0 := (LeanSphincs.Bytecode.decodes_code (t := 35) rfl).drop 53 157 rfl
   have r1 := r0.push1 (UInt256.ofNat 36) d0.head (by evm_ov)
@@ -645,16 +645,16 @@ theorem leanSphincs_block_157 {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem
   have d2 := d1.next 1 rfl
   have r3 := r2.swap4 d2.head (by evm_ov)
   have d3 := d2.next 1 rfl
-  have r4 := r3.push2 (UInt256.ofNat 10469) d3.head (by evm_ov)
+  have r4 := r3.push2 (UInt256.ofNat 10713) d3.head (by evm_ov)
   have d4 := d3.next 3 rfl
-  have r5 := r4.jump d4.head (LeanSphincs.Bytecode.jumpdest_code (t := 10469) rfl rfl) (by evm_ov)
+  have r5 := r4.jump d4.head (LeanSphincs.Bytecode.jumpdest_code (t := 10713) rfl rfl) (by evm_ov)
   exact RD.normalizeCounters r5 (by omega) (by omega)
 
 /-- Packed RD summary for bytecode block with abstract final counters and active words. -/
 theorem leanSphincs_block_157_packed {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 x1 x2 x3 x4 : UInt256} {R : List UInt256}
     (hstack : R.length + 6 ≤ 1024)
     (h : RD fork LeanSphincs.leanSphincsBytecode ee g s0 (UInt256.ofNat 157) (x0 :: x1 :: x2 :: x3 :: x4 :: R) mem aw rdata σ k C)
-    : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork LeanSphincs.leanSphincsBytecode ee g s0 (UInt256.ofNat 10469) (leanSphincs_block_157_stack (x0 := x0) (x1 := x1) (x2 := x2) (x3 := x3) (x4 := x4) (R := R)) mem aw' rdata σ k' C' := by
+    : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork LeanSphincs.leanSphincsBytecode ee g s0 (UInt256.ofNat 10713) (leanSphincs_block_157_stack (x0 := x0) (x1 := x1) (x2 := x2) (x3 := x3) (x4 := x4) (R := R)) mem aw' rdata σ k' C' := by
   obtain ⟨k', C', h'⟩ := RD.pack (leanSphincs_block_157 hstack h)
   exact ⟨_, k', C', h'⟩
 

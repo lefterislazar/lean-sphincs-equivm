@@ -5,7 +5,7 @@ import LeanSphincs.Common
 
 pcs 0 to 168 (`LeanSphincs.report.md`; `HANDOFF.md`, section 3): the free-memory pointer, the
 size of the calldata, the selector, the call value and the decoding of the five arguments. The
-run reaches pc 10469, the body of `verify`, with the arguments on the stack (`bodyStack`) exactly
+run reaches pc 10713, the body of `verify`, with the arguments on the stack (`bodyStack`) exactly
 when `Call.decode?` gives them, and `REVERT` (pcs 13, 32, 165) otherwise.
 
 `entry_walk` composes the summaries of blocks 0 to 165 of `RuntimeBlocks_001.lean`, one branch
@@ -132,13 +132,13 @@ theorem wei_iff (w : UInt256) : w ≠ UInt256.ofNat 0 ↔ w.toNat ≠ 0 := u256_
 def cdWord (ee : ExecutionEnv) (i : ℕ) : UInt256 :=
   uInt256OfByteArray (ee.calldata.readBytes i 32)
 
-/-- The stack at pc 10469, top first: `P`, `root`, `m0`, `m1`, `sig.offset`, `sig.length`. There
+/-- The stack at pc 10713, top first: `P`, `root`, `m0`, `m1`, `sig.offset`, `sig.length`. There
 is no return address: the body ends in `RETURN`. -/
 def bodyStack (ee : ExecutionEnv) : List UInt256 :=
   [cdWord ee 4, cdWord ee 36, cdWord ee 68, cdWord ee 100, UInt256.ofNat 36 + cdWord ee 132,
     cdWord ee (UInt256.ofNat 4 + cdWord ee 132).toNat]
 
-/-- The memory at pc 10469: the free-memory pointer the compiler stores first, which the body
+/-- The memory at pc 10713: the free-memory pointer the compiler stores first, which the body
 overwrites. -/
 def entryMemory : ByteArray :=
   leanSphincsBlocks.leanSphincs_block_0_taken_memory (mem := ByteArray.empty)
@@ -153,7 +153,7 @@ theorem entry_walk {ee : ExecutionEnv} {g : Sat256} {s0 : State} {σ : AccountMa
     (hsz : ee.calldata.size < UInt256.size) :
     (¬ decodeOk ee.weiValue.toNat ee.calldata ∧ RDrev fork leanSphincsBytecode g s0) ∨
     (decodeOk ee.weiValue.toNat ee.calldata ∧ ∃ aw k C, RD fork leanSphincsBytecode ee g s0
-      (UInt256.ofNat 10469) (bodyStack ee) entryMemory aw ByteArray.empty σ k C) := by
+      (UInt256.ofNat 10713) (bodyStack ee) entryMemory aw ByteArray.empty σ k C) := by
   have hs : ee.calldata.size < 2 ^ 256 := hsz
   by_cases c0 : UInt256.gt (UInt256.ofNat ee.calldata.size) (UInt256.ofNat 3) ≠ UInt256.ofNat 0
   swap
@@ -246,7 +246,7 @@ theorem trace_entry
       ByteArray.empty σ 0 0)
     (hsz : ee.calldata.size < UInt256.size) {a : Call.Args}
     (hd : Call.decode? ee.weiValue.toNat ee.calldata = some a) :
-    ∃ aw k C, RD fork leanSphincsBytecode ee g s0 (UInt256.ofNat 10469) (bodyStack ee) entryMemory
+    ∃ aw k C, RD fork leanSphincsBytecode ee g s0 (UInt256.ofNat 10713) (bodyStack ee) entryMemory
       aw ByteArray.empty σ k C := by
   rcases entry_walk h hsz with ⟨hok, -⟩ | ⟨-, hr⟩
   · exact absurd ((decode_none_iff _ _).mpr hok) (by rw [hd]; simp)

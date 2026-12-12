@@ -97,10 +97,10 @@ theorem leanSphincsCreation_block_0_fallthrough_packed {tail : ByteArray} {ee : 
 theorem leanSphincsCreation_block_10 {tail : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 : UInt256} {R : List UInt256}
     (hstack : R.length + 5 ≤ 1024)
     (h : RD fork (LeanSphincs.leanSphincsCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 10) (x0 :: R) mem aw rdata σ k C)
-    : RDret fork (LeanSphincs.leanSphincsCreationBytecode ++ tail) g s0 σ (((LeanSphincs.leanSphincsCreationBytecode ++ tail).write (UInt256.ofNat 26).toNat mem x0.toNat (UInt256.ofNat 11535).toNat).readWithPadding x0.toNat (UInt256.ofNat 11535).toNat) := by
+    : RDret fork (LeanSphincs.leanSphincsCreationBytecode ++ tail) g s0 σ (((LeanSphincs.leanSphincsCreationBytecode ++ tail).write (UInt256.ofNat 26).toNat mem x0.toNat (UInt256.ofNat 11775).toNat).readWithPadding x0.toNat (UInt256.ofNat 11775).toNat) := by
   let r0 := h
   have d0 := (LeanSphincs.CreationBytecode.decodes_code tail (t := 0) rfl).drop 7 10 rfl
-  have r1 := r0.push2 (UInt256.ofNat 11535) d0.head (by evm_ov)
+  have r1 := r0.push2 (UInt256.ofNat 11775) d0.head (by evm_ov)
   have d1 := d0.next 3 rfl
   have r2 := r1.swap1 d1.head (by evm_ov)
   have d2 := d1.next 1 rfl

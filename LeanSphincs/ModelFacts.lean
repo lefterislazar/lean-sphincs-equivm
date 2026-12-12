@@ -114,17 +114,17 @@ theorem be4 (x : ℕ) (hx : x < 256) : be 4 x = [0, 0, 0, UInt8.ofNat x] := by
 theorem adrs_length (l t ty kp w2 w3 : ℕ) : (adrs l t ty kp w2 w3).length = 22 := by
   simp [adrs, be_length]
 
-/-- `P` and the address up to its key pair: 32 bytes. -/
+/-- `P` and the address up to its key pair: 34 bytes. -/
 def pre32 (P : Bytes) (layer tree typ leaf : ℕ) : Bytes := P ++ be 1 layer ++ be 8 tree ++ be 1 typ ++ be 4 leaf
 
-/-- The 39 bytes before position `0x27` in a chain step of chain `i`. -/
+/-- The 41 bytes before position `0x29` in a chain step of chain `i`. -/
 def Qc (P : Bytes) (layer tree leaf i : ℕ) : Bytes :=
   (pre32 P layer tree CHAIN leaf ++ [0, 0, 0]) ++ [UInt8.ofNat i, 0, 0, 0]
 
-theorem pre32_length (P : Bytes) (hP : P.length = 18) (layer tree typ leaf : ℕ) :
-    (pre32 P layer tree typ leaf).length = 32 := by simp [pre32, be_length, hP]
+theorem pre32_length (P : Bytes) (hP : P.length = 20) (layer tree typ leaf : ℕ) :
+    (pre32 P layer tree typ leaf).length = 34 := by simp [pre32, be_length, hP]
 
-theorem Qc_length (P : Bytes) (hP : P.length = 18) (layer tree leaf i : ℕ) : (Qc P layer tree leaf i).length = 39 := by
+theorem Qc_length (P : Bytes) (hP : P.length = 20) (layer tree leaf i : ℕ) : (Qc P layer tree leaf i).length = 41 := by
   simp [Qc, pre32_length P hP]
 
 theorem Qc_adrs (P : Bytes) (layer tree leaf i j : ℕ) (hi : i < 256) (hj : j < 256) :

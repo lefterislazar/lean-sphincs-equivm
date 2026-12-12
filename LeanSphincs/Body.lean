@@ -5,7 +5,7 @@ import LeanSphincs.TraceMain
 /-!
 # LeanSphincs: the body of `verify`
 
-pcs 169 to 11480: the assembly block of `LeanSphincs.sol`, from its entry at pc 10469 with the
+pcs 169 to 11720: the assembly block of `LeanSphincs.sol`, from its entry at pc 10713 with the
 arguments on the stack to `RETURN` of one word, the model's verdict.
 
 `trace_body` reads the arguments out of the calldata and applies `main_spec` (`TraceMain.lean`),
@@ -28,7 +28,7 @@ variable {ee : ExecutionEnv} {g : Sat256} {s0 : State} {σ : AccountMap}
 the accounts are those of the start. -/
 theorem trace_body {a : Call.Args} (hd : Call.decode? ee.weiValue.toNat ee.calldata = some a)
     {aw : UInt256} {k C : ℕ}
-    (h : RD fork leanSphincsBytecode ee g s0 (UInt256.ofNat 10469) (bodyStack ee) entryMemory aw
+    (h : RD fork leanSphincsBytecode ee g s0 (UInt256.ofNat 10713) (bodyStack ee) entryMemory aw
       ByteArray.empty σ k C) :
     RDret fork leanSphincsBytecode g s0 σ (Call.output (Call.accepts a)) := by
   have hok : decodeOk ee.weiValue.toNat ee.calldata := by
@@ -70,10 +70,10 @@ theorem trace_body {a : Call.Args} (hd : Call.decode? ee.weiValue.toNat ee.calld
       (Call.bytesAt ee.calldata 68 32) (Call.bytesAt ee.calldata 100 32)
       (Call.bytesAt ee.calldata (Call.wordAt ee.calldata 132 + 36)
         (Call.wordAt ee.calldata (Call.wordAt ee.calldata 132 + 4)))) =
-      (Call.zeros ((Call.bytesAt ee.calldata 4 32).drop 18) && Call.zeros ((Call.bytesAt ee.calldata 36 32).drop 18) &&
-        Call.zeros ((Call.bytesAt ee.calldata 100 32).drop 4) &&
-        Pure.verifyP ((Call.bytesAt ee.calldata 4 32).take 18 ++ (Call.bytesAt ee.calldata 36 32).take 18)
-          (Call.bytesAt ee.calldata 68 32 ++ (Call.bytesAt ee.calldata 100 32).take 4)
+      (Call.zeros ((Call.bytesAt ee.calldata 4 32).drop 20) && Call.zeros ((Call.bytesAt ee.calldata 36 32).drop 20) &&
+        Call.zeros ((Call.bytesAt ee.calldata 100 32).drop 8) &&
+        Pure.verifyP ((Call.bytesAt ee.calldata 4 32).take 20 ++ (Call.bytesAt ee.calldata 36 32).take 20)
+          (Call.bytesAt ee.calldata 68 32 ++ (Call.bytesAt ee.calldata 100 32).take 8)
           (Call.bytesAt ee.calldata (Call.wordAt ee.calldata 132 + 36)
             (Call.wordAt ee.calldata (Call.wordAt ee.calldata 132 + 4)))) := by
     unfold Call.accepts

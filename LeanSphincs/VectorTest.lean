@@ -115,7 +115,7 @@ def main (args : List String) : IO UInt32 := do
   let lines := (← IO.FS.lines file).toList.filter (· != "")
   let some code := parseHex (← IO.FS.readFile "LeanSphincs/runtime.hex").trimAscii.toString
     | IO.println "FAIL LeanSphincs/runtime.hex is not hex"; return 1
-  if code.size != 11535 then
+  if code.size != 11775 then
     IO.println s!"FAIL LeanSphincs/runtime.hex has {code.size} bytes"; return 1
   let mut returned := 0
   let mut reverted := 0

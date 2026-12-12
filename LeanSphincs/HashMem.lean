@@ -4,8 +4,8 @@ import LeanSphincs.Pure
 /-!
 # LeanSphincs: memory and hash values
 
-The traces state memory by the bytes it holds (`memHas`) and a hash value by the top 18 bytes of
-the word that carries it (`wrep`); the other 14 bytes of such a word never enter a hash.
+The traces state memory by the bytes it holds (`memHas`) and a hash value by the top 20 bytes of
+the word that carries it (`wrep`); the other 12 bytes of such a word never enter a hash.
 `kec_wrep` is `KECCAK256` over memory that holds a known list, `mb_wword` is `MSTORE`.
 -/
 
@@ -21,11 +21,11 @@ set_option linter.deprecated false
 def memHas (m : ByteArray) (a : ℕ) (L : List UInt8) : Prop :=
   ∀ i < L.length, mb m (a + i) = L.getD i 0
 
-/-- The word `w` carries the hash value `D`: its top 18 bytes. -/
+/-- The word `w` carries the hash value `D`: its top 20 bytes. -/
 def wrep (w : UInt256) (D : List UInt8) : Prop :=
-  D.length = 18 ∧ ∀ j < 18, UInt8.ofNat (wbyte w j) = D.getD j 0
+  D.length = 20 ∧ ∀ j < 20, UInt8.ofNat (wbyte w j) = D.getD j 0
 
-theorem wrep_len {w : UInt256} {D : List UInt8} (h : wrep w D) : D.length = 18 := h.1
+theorem wrep_len {w : UInt256} {D : List UInt8} (h : wrep w D) : D.length = 20 := h.1
 
 theorem memHas_nil (m : ByteArray) (a : ℕ) : memHas m a [] := fun i h => absurd h (by simp)
 
@@ -65,10 +65,10 @@ theorem readWithPadding_of_memHas {m : ByteArray} {a : ℕ} {L : List UInt8} (h 
   rw [mb_readWithPadding, if_pos hj, h j hj]
   simp [mb, List.getD_eq_getElem?_getD]
 
-/-- `KECCAK256` of memory that holds `L`: the word carries the first 18 bytes of the digest. -/
+/-- `KECCAK256` of memory that holds `L`: the word carries the first 20 bytes of the digest. -/
 theorem kec_wrep {m : ByteArray} {a : UInt256} {n : UInt256} {L : List UInt8}
     (h : memHas m a.toNat L) (hn : n.toNat = L.length) :
-    wrep (keccakWord a n m) ((KEC ⟨L.toArray⟩).toList.take 18) := by
+    wrep (keccakWord a n m) ((KEC ⟨L.toArray⟩).toList.take 20) := by
   refine ⟨by rw [List.length_take, EVM.byteArray_toList_eq_data, Array.length_toList, ByteArray.size_data, Reasoning.Theory.keccak_size]; rfl, fun j hj => ?_⟩
   rw [wbyte_keccakWord _ _ _ _ (by omega), hn, readWithPadding_of_memHas h, UInt8.ofNat_toNat,
     mb_eq_getD, List.getD_eq_getElem?_getD, List.getD_eq_getElem?_getD, List.getElem?_take_of_lt hj]
@@ -94,8 +94,8 @@ theorem mb_wword_out (w : UInt256) (m : ByteArray) (d i : ℕ) (h : i < d ∨ d 
     mb (w.toByteArray.write 0 m d 32) i = mb m i := by
   rw [mb_wword, if_neg (by omega)]
 
-/-- `thP` is the top 18 bytes of the digest of `P`, the address and the payload. -/
-theorem thP_eq (P a x : Bytes) : Pure.thP P a x = (KEC ⟨(P ++ a ++ x).toArray⟩).toList.take 18 := rfl
+/-- `thP` is the top 20 bytes of the digest of `P`, the address and the payload. -/
+theorem thP_eq (P a x : Bytes) : Pure.thP P a x = (KEC ⟨(P ++ a ++ x).toArray⟩).toList.take 20 := rfl
 
 /-- The word `w` is the 32 bytes `L`. -/
 def wb32 (w : UInt256) (L : List UInt8) : Prop :=
@@ -162,7 +162,7 @@ theorem wb32_lor {w : UInt256} {A B : List UInt8} (hA : A.length = 19) (hw : wb3
     split_ifs at h ⊢ <;> first | exact h | omega
 
 /-- A calldata word whose top bytes are `D`. -/
-theorem wrep_cdl {cd : ByteArray} {s : ℕ} {D : List UInt8} (hD : D.length = 18) (h : memHas cd s D) :
+theorem wrep_cdl {cd : ByteArray} {s : ℕ} {D : List UInt8} (hD : D.length = 20) (h : memHas cd s D) :
     wrep (uInt256OfByteArray (cd.readBytes s 32)) D :=
   ⟨hD, fun j hj => by rw [wbyte_calldataload _ _ _ (by omega), UInt8.ofNat_toNat, h j (by omega)]⟩
 

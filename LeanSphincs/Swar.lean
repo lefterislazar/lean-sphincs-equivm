@@ -4,9 +4,9 @@ import LeanSphincs.Common
 /-!
 # LeanSphincs: the digit sum of `wots`, in lanes
 
-`wots` sums the 36 digits of the top 144 bits of a word without a loop: it adds the two digits of
-each byte (masks `0x0f…`), the two bytes of each 16-bit lane (masks `0x00ff…`), and the nine lanes
-by a multiplication by `0x0001…0001`, whose lane 8 is their sum. `swarWord_toNat` says the result
+`wots` sums the 40 digits of the top 160 bits of a word without a loop: it adds the two digits of
+each byte (masks `0x0f…`), the two bytes of each 16-bit lane (masks `0x00ff…`), and the ten lanes
+by a multiplication by `0x0001…0001`, whose lane 9 is their sum. `swarWord_toNat` says the result
 is the sum of the digits as `Spec.digits` reads them. Lanes are `pl`, numbers of `L` lanes of
 `s` bits; no lane overflows, which is what each step's bound says.
 -/
@@ -101,13 +101,13 @@ theorem pl_digit (s L : ℕ) (f : ℕ → ℕ) (h : ∀ j < L, f j < 2 ^ s) :
         Nat.add_mul_div_left _ _ (by positivity), Nat.div_eq_of_lt (h 0 (by omega)), Nat.zero_add]
       exact ih (fun j ↦ f (j + 1)) (fun j hj ↦ h (j + 1) (by omega)) k (by omega)
 
-theorem m1_eq : laneMask 8 4 18 = 1311808541090036655384454016038138912116495 := by decide
-theorem m2_eq : laneMask 16 8 9 = 86773327620741724286131199504468332708095 := by decide
-theorem ones_eq : pl 16 9 (fun _ ↦ 1) = 340287559297026369749534115703797383169 := by decide
+theorem m1_eq : laneMask 8 4 20 = 85970684548876642247275578395075471744466620175 := by decide
+theorem m2_eq : laneMask 16 8 10 = 5686776798952929642815894290724836652357714175 := by decide
+theorem ones_eq : pl 16 10 (fun _ ↦ 1) = 22301085486089920167905467806764065303363585 := by decide
 
 /-- The digit sum the code computes, of the word `K`. -/
 def swarWord (K : UInt256) : UInt256 :=
-  UInt256.land (UInt256.shiftRight (UInt256.mul ((UInt256.land ((UInt256.land (UInt256.shiftRight K (UInt256.ofNat 112)) (UInt256.ofNat 1311808541090036655384454016038138912116495)) + (UInt256.land (UInt256.shiftRight K (UInt256.ofNat 116)) (UInt256.ofNat 1311808541090036655384454016038138912116495))) (UInt256.ofNat 86773327620741724286131199504468332708095)) + (UInt256.land (UInt256.shiftRight ((UInt256.land (UInt256.shiftRight K (UInt256.ofNat 112)) (UInt256.ofNat 1311808541090036655384454016038138912116495)) + (UInt256.land (UInt256.shiftRight K (UInt256.ofNat 116)) (UInt256.ofNat 1311808541090036655384454016038138912116495))) (UInt256.ofNat 8)) (UInt256.ofNat 86773327620741724286131199504468332708095))) (UInt256.ofNat 340287559297026369749534115703797383169)) (UInt256.ofNat 128)) (UInt256.ofNat 65535)
+  UInt256.land (UInt256.shiftRight (UInt256.mul ((UInt256.land ((UInt256.land (UInt256.shiftRight K (UInt256.ofNat 96)) (UInt256.ofNat 85970684548876642247275578395075471744466620175)) + (UInt256.land (UInt256.shiftRight K (UInt256.ofNat 100)) (UInt256.ofNat 85970684548876642247275578395075471744466620175))) (UInt256.ofNat 5686776798952929642815894290724836652357714175)) + (UInt256.land (UInt256.shiftRight ((UInt256.land (UInt256.shiftRight K (UInt256.ofNat 96)) (UInt256.ofNat 85970684548876642247275578395075471744466620175)) + (UInt256.land (UInt256.shiftRight K (UInt256.ofNat 100)) (UInt256.ofNat 85970684548876642247275578395075471744466620175))) (UInt256.ofNat 8)) (UInt256.ofNat 5686776798952929642815894290724836652357714175))) (UInt256.ofNat 22301085486089920167905467806764065303363585)) (UInt256.ofNat 144)) (UInt256.ofNat 65535)
 
 theorem land_toNat' (a b : UInt256) : (UInt256.land a b).toNat = a.toNat &&& b.toNat := by
   show Nat.land a.toNat b.toNat % UInt256.size = _
@@ -129,57 +129,55 @@ theorem add_toNat' (a b : UInt256) : (a + b).toNat = (a.toNat + b.toNat) % UInt2
 
 /-- Step 1 and 2: the lanes of 16 bits hold the sums of 4 digits. -/
 theorem swar_b (t : ℕ) :
-    let A := (t &&& laneMask 8 4 18) + (t / 2 ^ 4 &&& laneMask 8 4 18)
-    (A &&& laneMask 16 8 9) + (A / 2 ^ 8 &&& laneMask 16 8 9) =
-      pl 16 9 (fun k ↦ (t / 2 ^ (8 * (2 * k)) % 2 ^ 4 + t / 2 ^ 4 / 2 ^ (8 * (2 * k)) % 2 ^ 4) +
+    let A := (t &&& laneMask 8 4 20) + (t / 2 ^ 4 &&& laneMask 8 4 20)
+    (A &&& laneMask 16 8 10) + (A / 2 ^ 8 &&& laneMask 16 8 10) =
+      pl 16 10 (fun k ↦ (t / 2 ^ (8 * (2 * k)) % 2 ^ 4 + t / 2 ^ 4 / 2 ^ (8 * (2 * k)) % 2 ^ 4) +
         (t / 2 ^ (8 * (2 * k + 1)) % 2 ^ 4 + t / 2 ^ 4 / 2 ^ (8 * (2 * k + 1)) % 2 ^ 4)) := by
   intro A
-  have hA : A = pl 8 18 (fun j ↦ t / 2 ^ (8 * j) % 2 ^ 4 + t / 2 ^ 4 / 2 ^ (8 * j) % 2 ^ 4) := by
-    show (t &&& laneMask 8 4 18) + (t / 2 ^ 4 &&& laneMask 8 4 18) = _
+  have hA : A = pl 8 20 (fun j ↦ t / 2 ^ (8 * j) % 2 ^ 4 + t / 2 ^ 4 / 2 ^ (8 * j) % 2 ^ 4) := by
+    show (t &&& laneMask 8 4 20) + (t / 2 ^ 4 &&& laneMask 8 4 20) = _
     rw [and_laneMask 8 4 (by norm_num), and_laneMask 8 4 (by norm_num), pl_add]
-  have hlt : ∀ j < 18, t / 2 ^ (8 * j) % 2 ^ 4 + t / 2 ^ 4 / 2 ^ (8 * j) % 2 ^ 4 < 2 ^ 8 := by
+  have hlt : ∀ j < 20, t / 2 ^ (8 * j) % 2 ^ 4 + t / 2 ^ 4 / 2 ^ (8 * j) % 2 ^ 4 < 2 ^ 8 := by
     intro j _; have := Nat.mod_lt (t / 2 ^ (8 * j)) (show 0 < 2 ^ 4 by norm_num)
     have := Nat.mod_lt (t / 2 ^ 4 / 2 ^ (8 * j)) (show 0 < 2 ^ 4 by norm_num); omega
   rw [and_laneMask 16 8 (by norm_num), and_laneMask 16 8 (by norm_num), pl_add]
   apply pl_congr
   intro k hk
   rw [show 16 * k = 8 * (2 * k) by ring, Nat.div_div_eq_div_mul, ← pow_add,
-    show 8 + 8 * (2 * k) = 8 * (2 * k + 1) by ring, hA, pl_digit 8 18 _ hlt _ (by omega),
-    pl_digit 8 18 _ hlt _ (by omega)]
+    show 8 + 8 * (2 * k) = 8 * (2 * k + 1) by ring, hA, pl_digit 8 20 _ hlt _ (by omega),
+    pl_digit 8 20 _ hlt _ (by omega)]
 
-set_option maxHeartbeats 2000000 in
-/-- Step 3: the multiplication by `0x0001…0001` adds the lanes into lane 8. -/
-theorem swar_mul (c : ℕ → ℕ) (hc : ∀ k < 9, c k ≤ 62) :
-    pl 16 9 c * 340287559297026369749534115703797383169 % 2 ^ 256 / 2 ^ 128 % 2 ^ 16 =
-      c 0 + c 1 + c 2 + c 3 + c 4 + c 5 + c 6 + c 7 + c 8 := by
+set_option maxHeartbeats 4000000 in
+/-- Step 3: the multiplication by `0x0001…0001` adds the lanes into lane 9. -/
+theorem swar_mul (c : ℕ → ℕ) (hc : ∀ k < 10, c k ≤ 62) :
+    pl 16 10 c * 22301085486089920167905467806764065303363585 % 2 ^ 256 / 2 ^ 144 % 2 ^ 16 =
+      c 0 + c 1 + c 2 + c 3 + c 4 + c 5 + c 6 + c 7 + c 8 + c 9 := by
   simp only [pl]
-  have := hc 0 (by omega); have := hc 1 (by omega); have := hc 2 (by omega); have := hc 3 (by omega)
-  have := hc 4 (by omega); have := hc 5 (by omega); have := hc 6 (by omega); have := hc 7 (by omega)
-  have := hc 8 (by omega)
-  generalize c 0 = c0, c 1 = c1, c 2 = c2, c 3 = c3, c 4 = c4, c 5 = c5, c 6 = c6, c 7 = c7, c 8 = c8 at *
-  have hx : (c0 + 2 ^ 16 * (c1 + 2 ^ 16 * (c2 + 2 ^ 16 * (c3 + 2 ^ 16 * (c4 + 2 ^ 16 * (c5 + 2 ^ 16 * (c6 +
-      2 ^ 16 * (c7 + 2 ^ 16 * (c8 + 2 ^ 16 * 0))))))))) * 340287559297026369749534115703797383169 =
-      (((c0) * 2 ^ 0 + (c0+c1) * 2 ^ 16 + (c0+c1+c2) * 2 ^ 32 + (c0+c1+c2+c3) * 2 ^ 48 + (c0+c1+c2+c3+c4) * 2 ^ 64 + (c0+c1+c2+c3+c4+c5) * 2 ^ 80 + (c0+c1+c2+c3+c4+c5+c6) * 2 ^ 96 + (c0+c1+c2+c3+c4+c5+c6+c7) * 2 ^ 112) + 2 ^ 128 * (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8)) + 2 ^ 144 * ((c1+c2+c3+c4+c5+c6+c7+c8) * 2 ^ 0 + (c2+c3+c4+c5+c6+c7+c8) * 2 ^ 16 + (c3+c4+c5+c6+c7+c8) * 2 ^ 32 + (c4+c5+c6+c7+c8) * 2 ^ 48 + (c5+c6+c7+c8) * 2 ^ 64 + (c6+c7+c8) * 2 ^ 80 + (c7+c8) * 2 ^ 96 + (c8) * 2 ^ 112) := by ring
+  have := hc 0 (by omega); have := hc 1 (by omega); have := hc 2 (by omega); have := hc 3 (by omega); have := hc 4 (by omega)
+  have := hc 5 (by omega); have := hc 6 (by omega); have := hc 7 (by omega); have := hc 8 (by omega); have := hc 9 (by omega)
+  generalize c 0 = c0, c 1 = c1, c 2 = c2, c 3 = c3, c 4 = c4, c 5 = c5, c 6 = c6, c 7 = c7, c 8 = c8, c 9 = c9 at *
+  have hx : (c0 + 2 ^ 16 * (c1 + 2 ^ 16 * (c2 + 2 ^ 16 * (c3 + 2 ^ 16 * (c4 + 2 ^ 16 * (c5 + 2 ^ 16 * (c6 + 2 ^ 16 * (c7 + 2 ^ 16 * (c8 + 2 ^ 16 * (c9 + 2 ^ 16 * 0)))))))))) * 22301085486089920167905467806764065303363585 =
+      (((c0) * 2 ^ 0 + (c0+c1) * 2 ^ 16 + (c0+c1+c2) * 2 ^ 32 + (c0+c1+c2+c3) * 2 ^ 48 + (c0+c1+c2+c3+c4) * 2 ^ 64 + (c0+c1+c2+c3+c4+c5) * 2 ^ 80 + (c0+c1+c2+c3+c4+c5+c6) * 2 ^ 96 + (c0+c1+c2+c3+c4+c5+c6+c7) * 2 ^ 112 + (c0+c1+c2+c3+c4+c5+c6+c7+c8) * 2 ^ 128) + 2 ^ 144 * (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9)) + 2 ^ 160 * ((c1+c2+c3+c4+c5+c6+c7+c8+c9) * 2 ^ 0 + (c2+c3+c4+c5+c6+c7+c8+c9) * 2 ^ 16 + (c3+c4+c5+c6+c7+c8+c9) * 2 ^ 32 + (c4+c5+c6+c7+c8+c9) * 2 ^ 48 + (c5+c6+c7+c8+c9) * 2 ^ 64 + (c6+c7+c8+c9) * 2 ^ 80 + (c7+c8+c9) * 2 ^ 96 + (c8+c9) * 2 ^ 112 + (c9) * 2 ^ 128) := by ring
   rw [hx]
-  have hL : (c0) * 2 ^ 0 + (c0+c1) * 2 ^ 16 + (c0+c1+c2) * 2 ^ 32 + (c0+c1+c2+c3) * 2 ^ 48 + (c0+c1+c2+c3+c4) * 2 ^ 64 + (c0+c1+c2+c3+c4+c5) * 2 ^ 80 + (c0+c1+c2+c3+c4+c5+c6) * 2 ^ 96 + (c0+c1+c2+c3+c4+c5+c6+c7) * 2 ^ 112 < 2 ^ 128 := by norm_num; omega
-  have hS : c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 < 2 ^ 16 := by omega
-  generalize ((c0) * 2 ^ 0 + (c0+c1) * 2 ^ 16 + (c0+c1+c2) * 2 ^ 32 + (c0+c1+c2+c3) * 2 ^ 48 + (c0+c1+c2+c3+c4) * 2 ^ 64 + (c0+c1+c2+c3+c4+c5) * 2 ^ 80 + (c0+c1+c2+c3+c4+c5+c6) * 2 ^ 96 + (c0+c1+c2+c3+c4+c5+c6+c7) * 2 ^ 112) = Lv at *
-  generalize (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8) = Sv at *
-  generalize ((c1+c2+c3+c4+c5+c6+c7+c8) * 2 ^ 0 + (c2+c3+c4+c5+c6+c7+c8) * 2 ^ 16 + (c3+c4+c5+c6+c7+c8) * 2 ^ 32 + (c4+c5+c6+c7+c8) * 2 ^ 48 + (c5+c6+c7+c8) * 2 ^ 64 + (c6+c7+c8) * 2 ^ 80 + (c7+c8) * 2 ^ 96 + (c8) * 2 ^ 112) = Hv at *
-  have hY : Lv + 2 ^ 128 * Sv < 2 ^ 144 := by
-    have : 2 ^ 128 * Sv ≤ 2 ^ 128 * (2 ^ 16 - 1) := Nat.mul_le_mul_left _ (by omega)
+  have hL : (c0) * 2 ^ 0 + (c0+c1) * 2 ^ 16 + (c0+c1+c2) * 2 ^ 32 + (c0+c1+c2+c3) * 2 ^ 48 + (c0+c1+c2+c3+c4) * 2 ^ 64 + (c0+c1+c2+c3+c4+c5) * 2 ^ 80 + (c0+c1+c2+c3+c4+c5+c6) * 2 ^ 96 + (c0+c1+c2+c3+c4+c5+c6+c7) * 2 ^ 112 + (c0+c1+c2+c3+c4+c5+c6+c7+c8) * 2 ^ 128 < 2 ^ 144 := by norm_num; omega
+  have hS : c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 < 2 ^ 16 := by omega
+  generalize ((c0) * 2 ^ 0 + (c0+c1) * 2 ^ 16 + (c0+c1+c2) * 2 ^ 32 + (c0+c1+c2+c3) * 2 ^ 48 + (c0+c1+c2+c3+c4) * 2 ^ 64 + (c0+c1+c2+c3+c4+c5) * 2 ^ 80 + (c0+c1+c2+c3+c4+c5+c6) * 2 ^ 96 + (c0+c1+c2+c3+c4+c5+c6+c7) * 2 ^ 112 + (c0+c1+c2+c3+c4+c5+c6+c7+c8) * 2 ^ 128) = Lv at *
+  generalize (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9) = Sv at *
+  generalize ((c1+c2+c3+c4+c5+c6+c7+c8+c9) * 2 ^ 0 + (c2+c3+c4+c5+c6+c7+c8+c9) * 2 ^ 16 + (c3+c4+c5+c6+c7+c8+c9) * 2 ^ 32 + (c4+c5+c6+c7+c8+c9) * 2 ^ 48 + (c5+c6+c7+c8+c9) * 2 ^ 64 + (c6+c7+c8+c9) * 2 ^ 80 + (c7+c8+c9) * 2 ^ 96 + (c8+c9) * 2 ^ 112 + (c9) * 2 ^ 128) = Hv at *
+  have hY : Lv + 2 ^ 144 * Sv < 2 ^ 160 := by
+    have : 2 ^ 144 * Sv ≤ 2 ^ 144 * (2 ^ 16 - 1) := Nat.mul_le_mul_left _ (by omega)
     norm_num at this ⊢; omega
-  rw [show (2 : ℕ) ^ 256 = 2 ^ 144 * 2 ^ 112 by norm_num, Nat.mod_mul, Nat.add_mul_mod_self_left,
+  rw [show (2 : ℕ) ^ 256 = 2 ^ 160 * 2 ^ 96 by norm_num, Nat.mod_mul, Nat.add_mul_mod_self_left,
     Nat.mod_eq_of_lt hY, Nat.add_mul_div_left _ _ (by positivity), Nat.div_eq_of_lt hY, Nat.zero_add]
-  rw [show (2 : ℕ) ^ 144 = 2 ^ 128 * 2 ^ 16 by norm_num, Nat.mul_assoc, Nat.add_assoc, ← Nat.mul_add,
+  rw [show (2 : ℕ) ^ 160 = 2 ^ 144 * 2 ^ 16 by norm_num, Nat.mul_assoc, Nat.add_assoc, ← Nat.mul_add,
     Nat.add_mul_div_left _ _ (by positivity), Nat.div_eq_of_lt hL, Nat.zero_add, Nat.add_mul_mod_self_left,
     Nat.mod_eq_of_lt hS]
 
 theorem swar_sum (t : ℕ) :
-    pl 16 9 (fun k ↦ (t / 2 ^ (8 * (2 * k)) % 2 ^ 4 + t / 2 ^ 4 / 2 ^ (8 * (2 * k)) % 2 ^ 4) +
+    pl 16 10 (fun k ↦ (t / 2 ^ (8 * (2 * k)) % 2 ^ 4 + t / 2 ^ 4 / 2 ^ (8 * (2 * k)) % 2 ^ 4) +
         (t / 2 ^ (8 * (2 * k + 1)) % 2 ^ 4 + t / 2 ^ 4 / 2 ^ (8 * (2 * k + 1)) % 2 ^ 4)) *
-      340287559297026369749534115703797383169 % 2 ^ 256 / 2 ^ 128 % 2 ^ 16 =
-    ((List.range 36).map fun i ↦ t / 2 ^ (4 * (35 - i)) % 16).sum := by
+      22301085486089920167905467806764065303363585 % 2 ^ 256 / 2 ^ 144 % 2 ^ 16 =
+    ((List.range 40).map fun i ↦ t / 2 ^ (4 * (39 - i)) % 16).sum := by
   rw [swar_mul _ (fun k _ ↦ by omega)]
   simp only [List.range_succ, List.range_zero, List.map_append, List.map_cons, List.map_nil, List.sum_append,
     List.sum_cons, List.sum_nil, List.nil_append, Nat.div_div_eq_div_mul, ← pow_add]
@@ -187,25 +185,25 @@ theorem swar_sum (t : ℕ) :
   omega
 
 set_option maxHeartbeats 1000000 in
-/-- **The digit sum**: the code's lanes add the 36 digits of the top 144 bits of `K`. -/
+/-- **The digit sum**: the code's lanes add the 40 digits of the top 160 bits of `K`. -/
 theorem swarWord_toNat (K : UInt256) :
-    (swarWord K).toNat = ((List.range 36).map fun i ↦ K.toNat / 2 ^ (256 - 4 * (i + 1)) % 16).sum := by
+    (swarWord K).toNat = ((List.range 40).map fun i ↦ K.toNat / 2 ^ (256 - 4 * (i + 1)) % 16).sum := by
   unfold swarWord
   have hK := toNat_lt_256pow K
-  simp only [land_toNat', mul_toNat', add_toNat', shiftRight_toNat _ 112 (by norm_num),
-    shiftRight_toNat _ 116 (by norm_num), shiftRight_toNat _ 8 (by norm_num), shiftRight_toNat _ 128 (by norm_num),
-    lit_toNat 1311808541090036655384454016038138912116495 (by norm_num), lit_toNat 86773327620741724286131199504468332708095 (by norm_num), lit_toNat 340287559297026369749534115703797383169 (by norm_num),
+  simp only [land_toNat', mul_toNat', add_toNat', shiftRight_toNat _ 96 (by norm_num),
+    shiftRight_toNat _ 100 (by norm_num), shiftRight_toNat _ 8 (by norm_num), shiftRight_toNat _ 144 (by norm_num),
+    lit_toNat 85970684548876642247275578395075471744466620175 (by norm_num), lit_toNat 5686776798952929642815894290724836652357714175 (by norm_num), lit_toNat 22301085486089920167905467806764065303363585 (by norm_num),
     lit_toNat 65535 (by norm_num), size_eq']
-  rw [← m1_eq, ← m2_eq, show (116 : ℕ) = 4 + 112 by rfl, pow_add, Nat.mul_comm (2 ^ 4), ← Nat.div_div_eq_div_mul]
-  have h1 : ∀ x, x &&& laneMask 8 4 18 ≤ 1311808541090036655384454016038138912116495 :=
+  rw [← m1_eq, ← m2_eq, show (100 : ℕ) = 4 + 96 by rfl, pow_add, Nat.mul_comm (2 ^ 4), ← Nat.div_div_eq_div_mul]
+  have h1 : ∀ x, x &&& laneMask 8 4 20 ≤ 85970684548876642247275578395075471744466620175 :=
     fun x ↦ m1_eq ▸ Nat.and_le_right
-  have h2 : ∀ x, x &&& laneMask 16 8 9 ≤ 86773327620741724286131199504468332708095 :=
+  have h2 : ∀ x, x &&& laneMask 16 8 10 ≤ 5686776798952929642815894290724836652357714175 :=
     fun x ↦ m2_eq ▸ Nat.and_le_right
-  have hA : (K.toNat / 2 ^ 112 &&& laneMask 8 4 18) + (K.toNat / 2 ^ 112 / 2 ^ 4 &&& laneMask 8 4 18) < 2 ^ 256 := by
-    have := h1 (K.toNat / 2 ^ 112); have := h1 (K.toNat / 2 ^ 112 / 2 ^ 4); omega
+  have hA : (K.toNat / 2 ^ 96 &&& laneMask 8 4 20) + (K.toNat / 2 ^ 96 / 2 ^ 4 &&& laneMask 8 4 20) < 2 ^ 256 := by
+    have := h1 (K.toNat / 2 ^ 96); have := h1 (K.toNat / 2 ^ 96 / 2 ^ 4); omega
   rw [Nat.mod_eq_of_lt hA]
-  generalize hAd : (K.toNat / 2 ^ 112 &&& laneMask 8 4 18) + (K.toNat / 2 ^ 112 / 2 ^ 4 &&& laneMask 8 4 18) = A
-  have hB : (A &&& laneMask 16 8 9) + (A / 2 ^ 8 &&& laneMask 16 8 9) < 2 ^ 256 := by
+  generalize hAd : (K.toNat / 2 ^ 96 &&& laneMask 8 4 20) + (K.toNat / 2 ^ 96 / 2 ^ 4 &&& laneMask 8 4 20) = A
+  have hB : (A &&& laneMask 16 8 10) + (A / 2 ^ 8 &&& laneMask 16 8 10) < 2 ^ 256 := by
     have := h2 A; have := h2 (A / 2 ^ 8); omega
   rw [Nat.mod_eq_of_lt hB, ← hAd, swar_b, show (65535 : ℕ) = 2 ^ 16 - 1 by rfl, Nat.and_two_pow_sub_one_eq_mod,
     swar_sum]
@@ -213,6 +211,6 @@ theorem swarWord_toNat (K : UInt256) :
   apply List.map_congr_left
   intro i hi
   rw [List.mem_range] at hi
-  rw [Nat.div_div_eq_div_mul, ← pow_add, show 112 + 4 * (35 - i) = 256 - 4 * (i + 1) by omega]
+  rw [Nat.div_div_eq_div_mul, ← pow_add, show 96 + 4 * (39 - i) = 256 - 4 * (i + 1) by omega]
 
 end LeanSphincs.Swar

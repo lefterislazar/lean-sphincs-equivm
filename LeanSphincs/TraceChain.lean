@@ -22,14 +22,14 @@ namespace LeanSphincs
 
 open leanSphincsBlocks
 
-/-- The memory after one chain step at position `j`: `j` at `0x27`, the value at `0x28`. -/
+/-- The memory after one chain step at position `j`: `j` at `0x29`, the value at `0x2a`. -/
 def cmem (j : ℕ) (m : ByteArray) (v : UInt256) : ByteArray :=
-  v.toByteArray.write 0 ((UInt256.ofNat (j * 2 ^ 248)).toByteArray.write 0 m (UInt256.ofNat 39).toNat 32)
-    (UInt256.ofNat 40).toNat 32
+  v.toByteArray.write 0 ((UInt256.ofNat (j * 2 ^ 248)).toByteArray.write 0 m (UInt256.ofNat 41).toNat 32)
+    (UInt256.ofNat 42).toNat 32
 
-/-- The value after one chain step: the hash of the `0x3a` bytes from 0. -/
+/-- The value after one chain step: the hash of the `0x3e` bytes from 0. -/
 def cval (j : ℕ) (m : ByteArray) (v : UInt256) : UInt256 :=
-  keccakWord (⟨0⟩ : UInt256) (UInt256.ofNat 58) (cmem j m v)
+  keccakWord (⟨0⟩ : UInt256) (UInt256.ofNat 62) (cmem j m v)
 
 /-- Chain steps at the positions `js`: the memory and the value. -/
 def crun : List ℕ → ByteArray → UInt256 → ByteArray × UInt256
@@ -224,39 +224,39 @@ theorem chain_run {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray
 
 /-! ### What the steps compute -/
 
-theorem cmem_out (j : ℕ) (m : ByteArray) (v : UInt256) (i : ℕ) (hi : i < 39 ∨ 72 ≤ i) :
+theorem cmem_out (j : ℕ) (m : ByteArray) (v : UInt256) (i : ℕ) (hi : i < 41 ∨ 74 ≤ i) :
     mb (cmem j m v) i = mb m i := by
   unfold cmem
-  rw [show (UInt256.ofNat 39).toNat = 39 from rfl, show (UInt256.ofNat 40).toNat = 40 from rfl,
+  rw [show (UInt256.ofNat 41).toNat = 41 from rfl, show (UInt256.ofNat 42).toNat = 42 from rfl,
     mb_wword_out _ _ _ _ (by omega), mb_wword_out _ _ _ _ (by omega)]
 
-/-- A step hashes the 39 bytes before `0x27`, the position and the value. -/
+/-- A step hashes the 41 bytes before `0x29`, the position and the value. -/
 theorem cmem_has {m : ByteArray} {v : UInt256} {Q D : List UInt8} {j : ℕ}
-    (hQ : memHas m 0 Q) (hQl : Q.length = 39) (hv : wrep v D) (hj : j < 256) :
+    (hQ : memHas m 0 Q) (hQl : Q.length = 41) (hv : wrep v D) (hj : j < 256) :
     memHas (cmem j m v) 0 (Q ++ [UInt8.ofNat j] ++ D) := by
   refine memHas_append.mpr ⟨memHas_append.mpr ⟨?_, ?_⟩, ?_⟩
   · exact memHas_congr (fun i _ hi => cmem_out j m v i (by omega)) hQ
   · rw [memHas_singleton, hQl]
     unfold cmem
-    rw [show (UInt256.ofNat 39).toNat = 39 from rfl, show (UInt256.ofNat 40).toNat = 40 from rfl,
+    rw [show (UInt256.ofNat 41).toNat = 41 from rfl, show (UInt256.ofNat 42).toNat = 42 from rfl,
       mb_wword_out _ _ _ _ (by omega), mb_wword, if_pos (by omega), Nat.zero_add, Nat.sub_self]
     rw [wbyte_ofNat _ _ (by omega)]
     congr 1
     rw [show (31 - 0 : ℕ) = 31 from rfl, show j * 2 ^ 248 = j * 256 ^ 31 by norm_num,
       Nat.mul_div_cancel _ (by positivity), Nat.mod_eq_of_lt hj]
   · unfold cmem
-    simp only [List.length_append, hQl, List.length_singleton, lit_toNat 40 (by norm_num)]
-    exact memHas_wword hv _ 40
+    simp only [List.length_append, hQl, List.length_singleton, lit_toNat 42 (by norm_num)]
+    exact memHas_wword hv _ 42
 
 /-- One step: the value carried is the hash of `Q`, the position and the value. -/
 def cstep (Q : List UInt8) (D : List UInt8) (j : ℕ) : List UInt8 :=
-  (KEC ⟨(Q ++ [UInt8.ofNat j] ++ D).toArray⟩).toList.take 18
+  (KEC ⟨(Q ++ [UInt8.ofNat j] ++ D).toArray⟩).toList.take 20
 
-theorem crun_spec (Q : List UInt8) (hQl : Q.length = 39) :
+theorem crun_spec (Q : List UInt8) (hQl : Q.length = 41) :
     ∀ (js : List ℕ) (m : ByteArray) (v : UInt256) (D : List UInt8), memHas m 0 Q → wrep v D →
       (∀ j ∈ js, j < 256) →
       wrep (crun js m v).2 (js.foldl (cstep Q) D) ∧ memHas (crun js m v).1 0 Q ∧
-        ∀ i, 72 ≤ i → mb (crun js m v).1 i = mb m i
+        ∀ i, 74 ≤ i → mb (crun js m v).1 i = mb m i
   | [], m, v, D, hQ, hv, _ => ⟨hv, hQ, fun _ _ => rfl⟩
   | j :: js, m, v, D, hQ, hv, hjs => by
     have hj := hjs j (by simp)
@@ -281,18 +281,18 @@ theorem foldl_cstep {Q P : List UInt8} {layer tree leaf i : ℕ}
 set_option maxHeartbeats 1000000 in
 /-- **`chain`**: from pc 885 with `d, v, ret`, memory that holds `P` and the address up to its last
 byte at 0, and `v` carrying `D`, the run returns to `ret` with the end of the chain from the digit
-of `d`; the address stays, and memory from `0x48` on is untouched. -/
+of `d`; the address stays, and memory from `0x4a` on is untouched. -/
 theorem chain_spec {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256}
     {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {d v ret : UInt256} {R : List UInt256}
     {Q P D : List UInt8} {layer tree leaf i : ℕ}
     (hR : R.length + 8 ≤ 1024) (hret : (D_J leanSphincsBytecode 0).contains ret = true)
     (h : RD fork leanSphincsBytecode ee g s0 (UInt256.ofNat 885) (d :: v :: ret :: R) mem aw rdata σ k C)
-    (hQ : memHas mem 0 Q) (hQl : Q.length = 39)
+    (hQ : memHas mem 0 Q) (hQl : Q.length = 41)
     (hadr : ∀ j < 16, Q ++ [UInt8.ofNat j] = P ++ leanSphincs.Spec.adrs layer tree leanSphincs.Spec.CHAIN leaf i j)
     (hv : wrep v D) :
     ∃ v' m' aw k C, RD fork leanSphincsBytecode ee g s0 ret (v' :: R) m' aw rdata σ k C ∧
       wrep v' (Pure.chainP P layer tree leaf i D (chainDigit d) 15) ∧ memHas m' 0 Q ∧
-      ∀ i, 72 ≤ i → mb m' i = mb mem i := by
+      ∀ i, 74 ≤ i → mb m' i = mb mem i := by
   obtain ⟨aw', k', C', r⟩ := chain_run hR hret h
   have hjs : ∀ j ∈ List.range' (chainDigit d) (15 - chainDigit d), j < 16 := by
     intro j hj; rw [List.mem_range'_1] at hj; omega
