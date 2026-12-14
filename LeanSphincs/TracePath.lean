@@ -1,11 +1,11 @@
 import LeanSphincs.TraceFors
 
 /-!
-# LeanSphincs: `path5` and `path18`
+# LeanSphincs: `path5` and `path20`
 
 The authentication paths of the hypertree (pcs 9098 to 9447 for the trees of height 5, 9448 to
-10712 for the tree of height 18): the climb of `fors` from a node given on the stack, with the
-siblings from `p`. `path5_run`/`path18_run` compose the summaries; `path_sem` says, for any
+10854 for the tree of height 20): the climb of `fors` from a node given on the stack, with the
+siblings from `p`. `path5_run`/`path20_run` compose the summaries; `path_sem` says, for any
 height, that the result is `climb` with `treeNode`.
 -/
 
@@ -52,13 +52,13 @@ theorem path5_run {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray
   exact ⟨_, _, _, r3⟩
 
 set_option maxHeartbeats 4000000 in
-theorem path18_run {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256}
+theorem path20_run {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256}
     {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {v x0 p x1 ret : UInt256} {R : List UInt256}
     (hR : R.length + 16 ≤ 1024) (hret : (D_J leanSphincsBytecode 0).contains ret = true)
     (h : RD fork leanSphincsBytecode ee g s0 (UInt256.ofNat 9448) (v :: x0 :: p :: x1 :: ret :: R) mem aw rdata σ k C) :
     ∃ aw k C, RD fork leanSphincsBytecode ee g s0 ret
-      (keccakWord (⟨0⟩ : UInt256) (UInt256.ofNat 82) (proot 18 x0 x1 p ee.calldata mem v) :: R)
-      (proot 18 x0 x1 p ee.calldata mem v) aw rdata σ k C := by
+      (keccakWord (⟨0⟩ : UInt256) (UInt256.ofNat 82) (proot 20 x0 x1 p ee.calldata mem v) :: R)
+      (proot 20 x0 x1 p ee.calldata mem v) aw rdata σ k C := by
   obtain ⟨_, _, _, r1⟩ := leanSphincs_block_9448_packed (by simp; omega) h
   obtain ⟨_, _, _, r2⟩ := leanSphincs_block_9634_packed (by simp [leanSphincs_block_9448_stack]; omega) r1
   obtain ⟨_, _, _, r3⟩ := leanSphincs_block_9786_packed (by simp [leanSphincs_block_9634_stack]; omega) r2
@@ -66,8 +66,9 @@ theorem path18_run {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArra
   obtain ⟨_, _, _, r5⟩ := leanSphincs_block_10128_packed (by simp [leanSphincs_block_9975_stack]; omega) r4
   obtain ⟨_, _, _, r6⟩ := leanSphincs_block_10312_packed (by simp [leanSphincs_block_10128_stack]; omega) r5
   obtain ⟨_, _, _, r7⟩ := leanSphincs_block_10470_packed (by simp [leanSphincs_block_10312_stack]; omega) r6
-  obtain ⟨_, _, _, r8⟩ := leanSphincs_block_10625_packed (by simp [leanSphincs_block_10470_stack]; omega) hret r7
-  exact ⟨_, _, _, r8⟩
+  obtain ⟨_, _, _, r8⟩ := leanSphincs_block_10625_packed (by simp [leanSphincs_block_10470_stack]; omega) r7
+  obtain ⟨_, _, _, r9⟩ := leanSphincs_block_10819_packed (by simp [leanSphincs_block_10625_stack]; omega) hret r8
+  exact ⟨_, _, _, r9⟩
 
 
 /-! ### What the paths compute -/
@@ -113,7 +114,7 @@ section Path
 variable {P auth pk : Bytes} {layer tree : ℕ} {cd : ByteArray} {x0 x1 p : UInt256}
 
 /-- Hashing level `z + 1` of a path, with any word that holds its address. -/
-theorem phash (hP : P.length = 20) (L : ℕ) (hL : L ≤ 18) (hal : auth.length = 20 * L) (hauth : memHas cd p.toNat auth)
+theorem phash (hP : P.length = 20) (L : ℕ) (hL : L ≤ 20) (hal : auth.length = 20 * L) (hauth : memHas cd p.toNat auth)
     (hpsz : p.toNat + 20 * L ≤ cd.size) (hcds : cd.size < 2 ^ 256)
     (z : ℕ) (hz : z < L) {m : ByteArray} {v w : UInt256} (hm0 : memHas m 0 (P.take 10))
     (hv : wrep v (pval P layer tree x0.toNat pk auth z))
@@ -141,7 +142,7 @@ theorem phash (hP : P.length = 20) (L : ℕ) (hL : L ≤ 18) (hal : auth.length 
 
 set_option maxHeartbeats 1000000 in
 /-- **A path of height `L`**: the root of the tree from leaf `x0` with value `pk`. -/
-theorem path_sem (hP : P.length = 20) (L : ℕ) (hL1 : 1 ≤ L) (hL : L ≤ 18) (hal : auth.length = 20 * L)
+theorem path_sem (hP : P.length = 20) (L : ℕ) (hL1 : 1 ≤ L) (hL : L ≤ 20) (hal : auth.length = 20 * L)
     (hauth : memHas cd p.toNat auth) (hpsz : p.toNat + 20 * L ≤ cd.size) (hcds : cd.size < 2 ^ 256)
     (hx0 : x0.toNat < 2 ^ L) {m : ByteArray} {v : UInt256} (hm0 : memHas m 0 (P.take 10)) (hv : wrep v pk)
     (hbase : wb32 x1 (P.drop 10 ++ adrs layer tree TREE)) :

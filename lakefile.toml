@@ -22,5 +22,5 @@ rev = "lean-4.36"
 [[require]]
 name = "leansphincs"
 git = "https://github.com/ethereum/lean-sphincs"
-rev = "fa413ef374501b45d31d3c045ed767d13375a438"
+rev = "b8baf1bfaf5037632236cad4cb3479dfc36985fb"
 subDir = "formal"

@@ -136,9 +136,9 @@ def leanSphincsCreation_block_183_stack {x0 : UInt256} {x1 : UInt256} {x2 : UInt
 /-- Automatically generated RD summary for bytecode block at pc 183. -/
 theorem leanSphincsCreation_block_183 {tail : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 x1 x2 x3 x4 : UInt256} {R : List UInt256}
     (hstack : R.length + 6 ≤ 1024)
-    (hvalid : (D_J LeanSphincs.leanSphincsCreationBytecode 0).contains (UInt256.ofNat 10713) = true)
+    (hvalid : (D_J LeanSphincs.leanSphincsCreationBytecode 0).contains (UInt256.ofNat 10855) = true)
     (h : RD fork (LeanSphincs.leanSphincsCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 183) (x0 :: x1 :: x2 :: x3 :: x4 :: R) mem aw rdata σ k C)
-    : RD fork (LeanSphincs.leanSphincsCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 10713) (leanSphincsCreation_block_183_stack (x0 := x0) (x1 := x1) (x2 := x2) (x3 := x3) (x4 := x4) (R := R)) mem aw rdata σ (k + 5) (C + ((20))) := by
+    : RD fork (LeanSphincs.leanSphincsCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 10855) (leanSphincsCreation_block_183_stack (x0 := x0) (x1 := x1) (x2 := x2) (x3 := x3) (x4 := x4) (R := R)) mem aw rdata σ (k + 5) (C + ((20))) := by
   let r0 := h
   have d0 := (LeanSphincs.CreationBytecode.decodes_code tail (t := 61) rfl).drop 53 183 rfl
   have r1 := r0.push1 (UInt256.ofNat 36) d0.head (by evm_ov)
@@ -147,17 +147,17 @@ theorem leanSphincsCreation_block_183 {tail : ByteArray} {ee : ExecutionEnv} {g 
   have d2 := d1.next 1 rfl
   have r3 := r2.swap4 d2.head (by evm_ov)
   have d3 := d2.next 1 rfl
-  have r4 := r3.push2 (UInt256.ofNat 10713) d3.head (by evm_ov)
+  have r4 := r3.push2 (UInt256.ofNat 10855) d3.head (by evm_ov)
   have d4 := d3.next 3 rfl
-  have r5 := r4.jump d4.head (j tail (UInt256.ofNat 10713) hvalid) (by evm_ov)
+  have r5 := r4.jump d4.head (j tail (UInt256.ofNat 10855) hvalid) (by evm_ov)
   exact RD.normalizeCounters r5 (by omega) (by omega)
 
 /-- Packed RD summary for bytecode block with abstract final counters and active words. -/
 theorem leanSphincsCreation_block_183_packed {tail : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 x1 x2 x3 x4 : UInt256} {R : List UInt256}
     (hstack : R.length + 6 ≤ 1024)
-    (hvalid : (D_J LeanSphincs.leanSphincsCreationBytecode 0).contains (UInt256.ofNat 10713) = true)
+    (hvalid : (D_J LeanSphincs.leanSphincsCreationBytecode 0).contains (UInt256.ofNat 10855) = true)
     (h : RD fork (LeanSphincs.leanSphincsCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 183) (x0 :: x1 :: x2 :: x3 :: x4 :: R) mem aw rdata σ k C)
-    : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (LeanSphincs.leanSphincsCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 10713) (leanSphincsCreation_block_183_stack (x0 := x0) (x1 := x1) (x2 := x2) (x3 := x3) (x4 := x4) (R := R)) mem aw' rdata σ k' C' := by
+    : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (LeanSphincs.leanSphincsCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 10855) (leanSphincsCreation_block_183_stack (x0 := x0) (x1 := x1) (x2 := x2) (x3 := x3) (x4 := x4) (R := R)) mem aw' rdata σ k' C' := by
   obtain ⟨k', C', h'⟩ := RD.pack (leanSphincsCreation_block_183 hstack hvalid h)
   exact ⟨_, k', C', h'⟩
 

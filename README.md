@@ -5,8 +5,9 @@ verifier of [leanSPHINCS](https://github.com/ethereum/lean-sphincs) computes wha
 repository's Lean specification of the scheme says.
 
 This branch proves the verifier of [pull request 90](https://github.com/ethereum/lean-sphincs/pull/90)
-(`sphincs-160`, head `fa413ef`): hash values of 20 bytes, 17 FORS trees, 40 WOTS+C chains with
-digits summing to 375, a 40-byte message and signatures of 6,732 bytes.
+(`sphincs-160`), as merged into upstream's `main` at `b8baf1b`: hash values of 20 bytes, 17 FORS
+trees, 40 WOTS+C chains with digits summing to 375, layers of heights 5, 5 and 20, a 40-byte
+message and signatures of 6,772 bytes.
 
 **Status: proved.** The three theorems below are proved with no `sorry` and no axiom beyond Lean's
 three (`propext`, `Classical.choice`, `Quot.sound`). The proof uses no `native_decide` and no
@@ -132,7 +133,7 @@ The bytecode here is that contract compiled as upstream's `evm/foundry.toml` say
 - optimizer with 1,000,000 runs;
 - EVM version `cancun`.
 
-The runtime code is 11,775 bytes and the creation code 11,801. They were compiled with solc 0.8.39
+The runtime code is 11,918 bytes and the creation code 11,944. They were compiled with solc 0.8.39
 and the settings of upstream's `evm/foundry.toml`, the settings `forge build` uses. The sources are those of the commit that
 `lakefile.toml` pins for upstream, read from its checkout in `.lake/packages/leansphincs/`;
 `LeanSphincs/sources.sha256` has their hashes.
@@ -158,8 +159,8 @@ bytecode.
 
 | Piece | File | What it shows |
 |---|---|---|
-| Entry (pcs 0–168) | `Entry.lean` | The run reverts when `Call.decode?` is `none`. Otherwise it reaches the body at pc 10713 with the five arguments on the stack. |
-| Body (pcs 169–11720) | `Body.lean`, `TraceMain.lean` | From the body's entry, the run returns `Call.output (Call.accepts a)`. |
+| Entry (pcs 0–168) | `Entry.lean` | The run reverts when `Call.decode?` is `none`. Otherwise it reaches the body at pc 10855 with the five arguments on the stack. |
+| Body (pcs 169–11863) | `Body.lean`, `TraceMain.lean` | From the body's entry, the run returns `Call.output (Call.accepts a)`. |
 | Keccak | `KeccakBridge.lean` | The model's Keccak-256 is evmlean's `KEC`. |
 | Constructor | `Constructor.lean` | The creation code returns the runtime code. |
 
@@ -172,7 +173,7 @@ the model's value:
 | `chain` (16 leaves, 120 unrolled steps) | `TraceChain.lean` | `Spec.chain` |
 | `wots` (digit sum in lanes, then 40 chains) | `TraceWots.lean`, `Swar.lean` | `Spec.wotsPkFromSig` |
 | `fors` (leaf, then 10 levels) | `TraceFors.lean` | one tree of `Spec.forsPkFromSig`: `Spec.climb` over `Spec.forsNode` |
-| `path5`, `path18` | `TracePath.lean` | `Spec.climb` over `Spec.treeNode` |
+| `path5`, `path20` | `TracePath.lean` | `Spec.climb` over `Spec.treeNode` |
 | main: digest, 17 × `fors`, FORS key, 3 layers, verdict | `TraceMain.lean` (`main_spec`) | `Spec.digest`, `Spec.forsPkFromSig`, `Spec.verify` |
 
 `Pure.lean` gives each function of the model that `verify` uses a pure form (`run_verify`), with

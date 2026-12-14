@@ -24,8 +24,8 @@ with loops and byte strings, one internal function per function of the scheme's 
 | `verify` | `Spec.verify` (with `Spec.digest`), behind the ABI's `bytes32` words |
 
 Parameters: hash values of `N = 20` bytes; FORS: 17 trees of height 10; WOTS+C: 40 chains of 16
-positions with digits summing to 375; three layers of heights 5, 5 and 18; signatures of 6,732
-bytes, laid out as `R (20) ‖ FORS (17 · 220) ‖ layer 0 (904) ‖ layer 1 (904) ‖ layer 2 (1164)`,
+positions with digits summing to 375; three layers of heights 5, 5 and 20; signatures of 6,772
+bytes, laid out as `R (20) ‖ FORS (17 · 220) ‖ layer 0 (904) ‖ layer 1 (904) ‖ layer 2 (1204)`,
 a layer being `counter (4) ‖ 40 chain values (800) ‖ its path`.
 
 `verify` takes the public key `P ‖ root` and the 40-byte message `m0 ‖ m1[0:8]` from `bytes32`
@@ -150,13 +150,13 @@ def contract : ContractDecl := solidity% contract LeanSphincs {
         || uint256(m1) % 2 ** 192 != 0) {
       return false;
     }
-    if (sig.length != 6732) {
+    if (sig.length != 6772) {
       return false;
     }
     bytes memory Pk = bytes(bytes20(P));
     uint256 d = uint256(keccak256(bytes.concat(sig[0:20], Pk, bytes20(root),
-      "\x00\x12leanSPHINCS:5+5+18", m0, bytes8(m1))));
-    uint256 index = d / 2 ** 56 % 2 ** 23 * 32 + d / 2 ** 48 % 32;
+      "\x00\x12leanSPHINCS:160-v1", m0, bytes8(m1))));
+    uint256 index = d / 2 ** 48 % 2 ** 25 * 32 + d / 2 ** 40 % 32;
     bytes memory M = forsPk(Pk, index / 32, index % 32, d / 2 ** 80, sig[20:3760]);
     bytes memory M = verifyLayer(Pk, index, 0, M, sig[3760:4664]);
     if (M.length == 0) {
@@ -166,7 +166,7 @@ def contract : ContractDecl := solidity% contract LeanSphincs {
     if (M.length == 0) {
       return false;
     }
-    bytes memory M = verifyLayer(Pk, index, 2, M, sig[5568:6732]);
+    bytes memory M = verifyLayer(Pk, index, 2, M, sig[5568:6772]);
     return M == bytes(bytes20(root));
   }
 }

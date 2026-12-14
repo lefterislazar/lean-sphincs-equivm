@@ -43,7 +43,7 @@ theorem treeNode_eq (P : List UInt8) (layer tree h : ℕ) :
   funext z i x; simp [Pure.treeNodeP, cnode, leanSphincs.Spec.TREE]
 
 theorem verifyLayerP_eq (P M sig : List UInt8) (index layer h : ℕ)
-    (hl : layer = 0 ∧ h = 5 ∨ layer = 1 ∧ h = 5 ∨ layer = 2 ∧ h = 18) :
+    (hl : layer = 0 ∧ h = 5 ∨ layer = 1 ∧ h = 5 ∨ layer = 2 ∧ h = 20) :
     Pure.verifyLayerP P index layer M sig = vl P index layer h M sig := by
   have hp : leanSphincs.Spec.position index layer = (vTree index layer h, vLeaf index layer h) := by
     rcases hl with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> rfl
@@ -52,23 +52,23 @@ theorem verifyLayerP_eq (P M sig : List UInt8) (index layer h : ℕ)
 
 /-- The verdict after the checks, in the steps of `verify`. -/
 def vsteps (P20 R20 sig : List UInt8) (Dv : ℕ) : Bool :=
-  match vl P20 (Dv / 2 ^ 56 % 2 ^ 23 * 32 + Dv / 2 ^ 48 % 32) 0 5
-      (Pure.forsPkFromSigP P20 ((Dv / 2 ^ 56 % 2 ^ 23 * 32 + Dv / 2 ^ 48 % 32) / 32)
-        ((Dv / 2 ^ 56 % 2 ^ 23 * 32 + Dv / 2 ^ 48 % 32) % 32)
+  match vl P20 (Dv / 2 ^ 48 % 2 ^ 25 * 32 + Dv / 2 ^ 40 % 32) 0 5
+      (Pure.forsPkFromSigP P20 ((Dv / 2 ^ 48 % 2 ^ 25 * 32 + Dv / 2 ^ 40 % 32) / 32)
+        ((Dv / 2 ^ 48 % 2 ^ 25 * 32 + Dv / 2 ^ 40 % 32) % 32)
         ((List.range 17).map fun c ↦ Dv / 2 ^ 80 / 2 ^ (166 - 10 * c) % 1024) ((sig.drop 20).take 3740))
       ((sig.drop 3760).take 904) with
   | none => false
   | some M =>
-    match vl P20 (Dv / 2 ^ 56 % 2 ^ 23 * 32 + Dv / 2 ^ 48 % 32) 1 5 M ((sig.drop 4664).take 904) with
+    match vl P20 (Dv / 2 ^ 48 % 2 ^ 25 * 32 + Dv / 2 ^ 40 % 32) 1 5 M ((sig.drop 4664).take 904) with
     | none => false
     | some M =>
-      match vl P20 (Dv / 2 ^ 56 % 2 ^ 23 * 32 + Dv / 2 ^ 48 % 32) 2 18 M ((sig.drop 5568).take 1164) with
+      match vl P20 (Dv / 2 ^ 48 % 2 ^ 25 * 32 + Dv / 2 ^ 40 % 32) 2 20 M ((sig.drop 5568).take 1204) with
       | none => false
       | some M => M == R20
 
 open leanSphincs.Spec in
 theorem verifyP_steps (Pl Rl m0l m1l sig : List UInt8) (hP : Pl.length = 32) (hR : Rl.length = 32)
-    (hm0 : m0l.length = 32) (hm1 : m1l.length = 32) (hs : sig.length = 6732) (Dv : ℕ)
+    (hm0 : m0l.length = 32) (hm1 : m1l.length = 32) (hs : sig.length = 6772) (Dv : ℕ)
     (hD : toNat (Ethereum.KEC (bs (sig.take 20 ++ (Pl.take 20 ++ (Rl.take 20 ++ (FRAME ++ (m0l ++ m1l.take 8))))))).toList = Dv) :
     Pure.verifyP (Pl.take 20 ++ Rl.take 20) (m0l ++ m1l.take 8) sig = vsteps (Pl.take 20) (Rl.take 20) sig Dv := by
   have hdbl : (Ethereum.KEC ⟨(sig.take 20 ++ Pl.take 20 ++ Rl.take 20 ++ FRAME ++ (m0l ++ m1l.take 8)).toArray⟩).toList.length = 32 :=
@@ -77,7 +77,7 @@ theorem verifyP_steps (Pl Rl m0l m1l sig : List UInt8) (hP : Pl.length = 32) (hR
     rw [← hD]; simp only [bs, List.append_assoc]
   generalize hdb : (Ethereum.KEC ⟨(sig.take 20 ++ Pl.take 20 ++ Rl.take 20 ++ FRAME ++ (m0l ++ m1l.take 8)).toArray⟩).toList = db at hdbl hD'
   have hdg : Pure.digestP (sig.take 20) (Pl.take 20) (Rl.take 20) (m0l ++ m1l.take 8) =
-      ((Dv / 2 ^ 56 % 2 ^ 23) * 32 + Dv / 2 ^ 48 % 32,
+      ((Dv / 2 ^ 48 % 2 ^ 25) * 32 + Dv / 2 ^ 40 % 32,
         (List.range 17).map fun c ↦ Dv / 2 ^ 80 / 2 ^ (166 - 10 * c) % 1024) := by
     unfold Pure.digestP
     simp only [hdb]
@@ -86,13 +86,13 @@ theorem verifyP_steps (Pl Rl m0l m1l sig : List UInt8) (hP : Pl.length = 32) (hR
   rw [verifyP_eq (Pl.take 20) (Rl.take 20) (m0l ++ m1l.take 8) sig (by simp; omega) (by simp; omega) (by simp; omega)
     hs _ _ hdg, position0]
   unfold vsteps
-  have e1 : (Dv / 2 ^ 56 % 2 ^ 23 * 32 + Dv / 2 ^ 48 % 32) / 32 = Dv / 2 ^ 56 % 2 ^ 23 := by omega
-  have e2 : (Dv / 2 ^ 56 % 2 ^ 23 * 32 + Dv / 2 ^ 48 % 32) % 32 = Dv / 2 ^ 48 % 2 ^ 5 := by omega
-  have e3 : (sig.drop 5568).take 1164 = sig.drop 5568 := List.take_of_length_le (by simp [hs])
+  have e1 : (Dv / 2 ^ 48 % 2 ^ 25 * 32 + Dv / 2 ^ 40 % 32) / 32 = Dv / 2 ^ 48 % 2 ^ 25 := by omega
+  have e2 : (Dv / 2 ^ 48 % 2 ^ 25 * 32 + Dv / 2 ^ 40 % 32) % 32 = Dv / 2 ^ 40 % 2 ^ 5 := by omega
+  have e3 : (sig.drop 5568).take 1204 = sig.drop 5568 := List.take_of_length_le (by simp [hs])
   simp only [e1, e2, e3, List.drop_drop, Nat.reduceAdd,
     verifyLayerP_eq _ _ _ _ 0 5 (Or.inl ⟨rfl, rfl⟩),
     verifyLayerP_eq _ _ _ _ 1 5 (Or.inr (Or.inl ⟨rfl, rfl⟩)),
-    verifyLayerP_eq _ _ _ _ 2 18 (Or.inr (Or.inr ⟨rfl, rfl⟩))]
+    verifyLayerP_eq _ _ _ _ 2 20 (Or.inr (Or.inr ⟨rfl, rfl⟩))]
   repeat' split
   all_goals simp_all
 
@@ -144,7 +144,7 @@ theorem verify_runs {fork : Ethereum.Fork} {imms : Stele.Store} {evm : EVM.State
   rw [hz, Bool.true_and]
   apply run_ite_false'; ev
   · simp only [Bool.and_eq_true] at hz; simp only [z1, z2, z3, hz.1.1, hz.1.2, hz.2]; rfl
-  by_cases hs : sigl.length = 6732
+  by_cases hs : sigl.length = 6772
   swap
   · apply run_ite_true'; ev
     · simp [hs]
@@ -191,7 +191,7 @@ theorem verify_runs {fork : Ethereum.Fork} {imms : Stele.Store} {evm : EVM.State
       · simp [l1]
       split
       next h2 =>
-        scall verifyLayer_returns' _ _ _ _ _ 18 (by simp; omega) _ h2
+        scall verifyLayer_returns' _ _ _ _ _ 20 (by simp; omega) _ h2
         apply run_ret'
         · apply ev_eqB
           · apply ev_var; lk
@@ -202,7 +202,7 @@ theorem verify_runs {fork : Ethereum.Fork} {imms : Stele.Store} {evm : EVM.State
         simp only [Option.getD_none, decide_eq_false_iff_not]
         intro e; rw [← e] at hRl; simp at hRl
       next M2 h2 =>
-        scall verifyLayer_returns' _ _ _ _ _ 18 (by simp; omega) _ h2
+        scall verifyLayer_returns' _ _ _ _ _ 20 (by simp; omega) _ h2
         apply run_ret'
         · apply ev_eqB
           · apply ev_var; lk

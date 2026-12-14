@@ -32,7 +32,7 @@ specification and no refinement statement: the theorem relates the EVM to the mo
 | Stub | File | Content |
 |---|---|---|
 | `trace_entry_revert`, `trace_entry` | `Entry.lean` | pcs 0 to 168: the run reverts, or reaches the body with the arguments on the stack, as `Call.decode?` says |
-| `trace_body` | `Body.lean` | pcs 169 to 11720: from the body's entry, `RETURN` of `Call.output (Call.accepts a)` |
+| `trace_body` | `Body.lean` | pcs 169 to 11863: from the body's entry, `RETURN` of `Call.output (Call.accepts a)` |
 | `digestBytes_keccak256`, `run_keccak256` | `KeccakBridge.lean` | the model's Keccak-256 is evmlean's `KEC` |
 | `leanSphincsCreation_deploys` | `Constructor.lean` | the creation code returns the runtime code |
 
@@ -42,10 +42,10 @@ specification and no refinement statement: the theorem relates the EVM to the mo
 
 | | |
 |---|---|
-| Contract | `evm/src/LeanSphincs.sol` of `ethereum/lean-sphincs` at `fa413ef374501b45d31d3c045ed767d13375a438` (head of pull request 90, branch `sphincs-160`) |
+| Contract | `evm/src/LeanSphincs.sol` of `ethereum/lean-sphincs` at `b8baf1bfaf5037632236cad4cb3479dfc36985fb` (pull request 90, branch `sphincs-160`, as merged into `main`) |
 | Compiler | solc 0.8.39+commit.ce47f2c8, via-IR, optimizer on with 1,000,000 runs, EVM version `cancun`, metadata hash `ipfs`: the settings of upstream's `evm/foundry.toml` |
-| Runtime code | 11,775 bytes: 11,722 executable (the last is `INVALID`, unreachable) and 53 of metadata |
-| Creation code | 11,801 bytes: 26, then the runtime code |
+| Runtime code | 11,918 bytes: 11,865 executable (the last is `INVALID`, unreachable) and 53 of metadata |
+| Creation code | 11,944 bytes: 26, then the runtime code |
 | Model | `formal/Scheme/Spec.lean` of the same commit, required as upstream's `formal/` package (`leansphincs`, pinned in `lakefile.toml`) |
 
 Both codes were compiled with solc 0.8.39 and the settings of upstream's `evm/foundry.toml`, which
@@ -92,7 +92,7 @@ runtime code 41 bytes shorter than upstream's.
 | 113 | `iszero(slt(off + 35, calldatasize))` | `off + 35 ≥ calldatasize`, or `calldatasize ≥ 2^255` |
 | 124 | `len := calldataload(off + 4)`; `len > 2^64 - 1` | the length is `2^64` or more |
 | 145 | `off + len + 36 > calldatasize` | the signature runs past the calldata |
-| 157 | jumps to 10713 with `P, root, m0, m1, off + 36, len` on the stack, top first | |
+| 157 | jumps to 10855 with `P, root, m0, m1, off + 36, len` on the stack, top first | |
 
 Every revert is `revert(0, 0)` (pcs 13, 32 and 165). What follows from this, and is in
 `Call.decode?`:
@@ -105,9 +105,9 @@ Every revert is `revert(0, 0)` (pcs 13, 32 and 165). What follows from this, and
   `trailing_bytes` return `true`.
 - **Static mode is not checked**: the contract writes no state.
 
-The body then returns `false`, without reverting, for a signature of another length than 6,732
-(pc 10713), and for a signature whose digits on some layer do not sum to 375 (pc 6641), both
-through pc 9090 (`mstore(0, 0) return(0, 32)`). Its last block (pc 11700) returns
+The body then returns `false`, without reverting, for a signature of another length than 6,772
+(pc 10855), and for a signature whose digits on some layer do not sum to 375 (pc 6641), both
+through pc 9090 (`mstore(0, 0) return(0, 32)`). Its last block (pc 11843) returns
 
 ```
 and(eq(and(h, 0xff…ff0000…00), root), iszero(or(shl(160, P), shl(64, m1))))
@@ -128,10 +128,10 @@ routine returns with `SWAP1 JUMP`, its result in place of them.
 | 169–884 | `fors(t, base, p)` | `t, base, p, ret` | 169, 352, 509, 661, 851 (`RuntimeBlocks_002`) | 17, from main |
 | 885–6640 | `chain(d, v)` | `d, v, ret` | 39 (`_002` to `_004`) | 40, from `wots` |
 | 6641–9089 | `wots(M, p, base)` | `M, p, base, ret` | 42 (`_004` to `_007`) | 3, from main |
-| 9090–9097 | return `false` | any | 9090 (`_007`) | jumped to from 6641 and 10713 |
+| 9090–9097 | return `false` | any | 9090 (`_007`) | jumped to from 6641 and 10855 |
 | 9098–9447 | `path5(h0, e, p, base)` | `h0, e, p, base, ret` | 9098, 9284, 9437 (`_007`) | 2, from main |
-| 9448–10712 | `path18(h0, e, p, base)` | `h0, e, p, base, ret` | 8 (`_007`) | 1, from main |
-| 10713–11720 | main | `P, root, m0, m1, sig.offset, sig.length` | 26 (`_007` to `_009`) | |
+| 9448–10854 | `path20(h0, e, p, base)` | `h0, e, p, base, ret` | 9 (`_007`) | 1, from main |
+| 10855–11863 | main | `P, root, m0, m1, sig.offset, sig.length` | 26 (`_007` to `_009`) | |
 
 A summary is one basic block, or a segment of a long one (the generator splits them); the names
 are `leanSphincs_block_<pc>`, with `_taken` and `_fallthrough` at a `JUMPI`, and
@@ -148,11 +148,11 @@ are `leanSphincs_block_<pc>`, with `_taken` and `_fallthrough` at a `JUMPI`, and
   not 375. Then 40 calls of `chain`, which return to 6840, 6896, …, 9026 and 9077; each of these
   blocks stores the chain's end 20 bytes after the one before, from `0x8a`, and pc 9077 then
   hashes the `0x34a` bytes from `0x60` and returns.
-- **`fors`, `path5`, `path18`** are 11, 5 and 18 levels of one shape (the value on the left or
+- **`fors`, `path5`, `path20`** are 11, 5 and 20 levels of one shape (the value on the left or
   on the right by the low bit of the index, the sibling copied from the calldata).
-- **main**: the digest (pc 10727), 17 calls of `fors` (which return to 11029, 11055, …, 11442
-  and 11461), the hash of the FORS roots and the first `wots` (11461), then `path5` (11482), `wots` (11504),
-  `path5` (11608), `wots` (11630), `path18` (11685) and the result (11700).
+- **main**: the digest (pc 10869), 17 calls of `fors` (which return to 11172, 11198, …, 11585
+  and 11604), the hash of the FORS roots and the first `wots` (11604), then `path5` (11625), `wots` (11647),
+  `path5` (11751), `wots` (11773), `path20` (11828) and the result (11843).
 
 **Memory.** The body uses memory from 0 without allocating; the docstring of `verifier_source`
 in upstream's `evm/gen.py` states the layout and why each write is safe,
@@ -198,7 +198,7 @@ here EquiVM's `Tests` library claims every module under `Tests`, so they cannot 
 **Order.** `trace_entry_revert` and `trace_entry` first (the dispatch skeleton of
 `Misc/prompt.md`, Phase 1): they compose the 20 summaries of `RuntimeBlocks_001.lean` and are
 word arithmetic on `Call.decode?`. Then `leanSphincsCreation_deploys`. Then the body, routines
-before their callers: `chain`, then `wots`; `fors`; `path5` and `path18`; main.
+before their callers: `chain`, then `wots`; `fors`; `path5` and `path20`; main.
 `KeccakBridge.lean` is independent of all of them.
 
 **The model run over Keccak-f.** `Call.run x` is `Id.run (simulateQ Call.keccakF x)`. VCVio has
@@ -215,8 +215,8 @@ is `for` loops over `Vector.set`), and so do the padding and the reading of a bl
 helpers of evmlean's file are `private`. The `#guard` of `KeccakBridge.lean` checks both
 statements on 15 lengths around the block boundaries.
 
-**One lemma per shape.** The code is unrolled but generated: 120 chain steps, 33 tree levels
-(10, 5 and 18) and 40 + 17 stores of a routine's result are instances of a few shapes. The summaries are per
+**One lemma per shape.** The code is unrolled but generated: 120 chain steps, 35 tree levels
+(10, 5 and 20) and 40 + 17 stores of a routine's result are instances of a few shapes. The summaries are per
 block, so the instances have to be stated over them; a lemma for a shape, parametric in the
 position and the memory, is what keeps `trace_body` from being 11,000 bytes of case analysis.
 The memory terms of the long segments (`leanSphincs_block_169_memory` and the like) are deep
@@ -224,7 +224,7 @@ chains of writes; `Reasoning/MemCascade.lean` is the library's tool for them.
 
 **No gas bound** (`noGasBound` in the prompt's terms). Every memory offset is a constant, the
 highest write ending at `0x3b6`, and every calldata offset is `sig.offset` plus a constant below
-6,732 with `sig.offset < 2^64 + 36`, so no address arithmetic can wrap. Past the entry code,
+6,772 with `sig.offset < 2^64 + 36`, so no address arithmetic can wrap. Past the entry code,
 every `calldataload` and `calldatacopy` reads inside the signature, which `Call.decode?` places
 inside the calldata; a `calldataload` of a 20-byte value also reads the 12 bytes after it,
 which are the next bytes of the signature and are never hashed.

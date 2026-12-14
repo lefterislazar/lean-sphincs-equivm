@@ -73,7 +73,7 @@ def forsPkFromSigP (P : Bytes) (tree leaf : ℕ) (indices : List ℕ) (sig : Byt
 def digestP (R P root m : Bytes) : ℕ × List ℕ :=
   let d := (Ethereum.KEC ⟨(R ++ P ++ root ++ FRAME ++ m).toArray⟩).toList
   let bits := toNat (d.take 22)
-  let index := toNat ((d.drop 22).take 3) % 2 ^ 23 * 2 ^ 5 + (d.getD 25 0).toNat % 2 ^ 5
+  let index := toNat ((d.drop 22).take 4) % 2 ^ 25 * 2 ^ 5 + (d.getD 26 0).toNat % 2 ^ 5
   (index, (List.range K).map fun c ↦ bits / 2 ^ (176 - A * (c + 1)) % 2 ^ A)
 
 def verifyLayerP (P : Bytes) (index layer : ℕ) (M sig : Bytes) : Option Bytes :=

@@ -25,7 +25,7 @@ TEST = os.path.join(HERE, "..", "..", ".lake", "packages", "leansphincs", "evm",
 SELECTOR = bytes.fromhex("f2fd7e98")
 # The parameters of `formal/Scheme/Spec.lean`: hash bytes, FORS trees and height, chains, layers
 # (bottom first), message bytes.
-N, K, A, V, LAYERS, MSG_LEN = 20, 17, 10, 40, [5, 5, 18], 40
+N, K, A, V, LAYERS, MSG_LEN = 20, 17, 10, 40, [5, 5, 20], 40
 SIG = N + K * (A + 1) * N + sum(4 + V * N + h * N for h in LAYERS)
 PADDED = SIG + (-SIG % 32)
 WORD = r"0x([0-9a-f]{64})"
@@ -66,7 +66,7 @@ def flip(data, byte, bit=0):
 
 def derived(P, root, m0, m1, sig):
     good = encode(P, root, m0, m1, sig)
-    assert len(good) == 196 + PADDED and len(sig) == SIG == 6732
+    assert len(good) == 196 + PADDED and len(sig) == SIG == 6772
     out = []
 
     def case(label, outcome, calldata, value=0, static=0):

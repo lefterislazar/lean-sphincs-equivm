@@ -5,7 +5,7 @@ import LeanSphincs.TraceMain
 /-!
 # LeanSphincs: the body of `verify`
 
-pcs 169 to 11720: the assembly block of `LeanSphincs.sol`, from its entry at pc 10713 with the
+pcs 169 to 11863: the assembly block of `LeanSphincs.sol`, from its entry at pc 10855 with the
 arguments on the stack to `RETURN` of one word, the model's verdict.
 
 `trace_body` reads the arguments out of the calldata and applies `main_spec` (`TraceMain.lean`),
@@ -28,7 +28,7 @@ variable {ee : ExecutionEnv} {g : Sat256} {s0 : State} {σ : AccountMap}
 the accounts are those of the start. -/
 theorem trace_body {a : Call.Args} (hd : Call.decode? ee.weiValue.toNat ee.calldata = some a)
     {aw : UInt256} {k C : ℕ}
-    (h : RD fork leanSphincsBytecode ee g s0 (UInt256.ofNat 10713) (bodyStack ee) entryMemory aw
+    (h : RD fork leanSphincsBytecode ee g s0 (UInt256.ofNat 10855) (bodyStack ee) entryMemory aw
       ByteArray.empty σ k C) :
     RDret fork leanSphincsBytecode g s0 σ (Call.output (Call.accepts a)) := by
   have hok : decodeOk ee.weiValue.toNat ee.calldata := by
