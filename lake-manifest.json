@@ -15,7 +15,7 @@
    "type": "git",
    "subDir": null,
    "scope": "",
-   "rev": "6e353e76a8b018dd8f31c540014cf4ad33d20e9c",
+   "rev": "a7f9f5aabe0d028b495effa6375c9fb3cab458f0",
    "name": "EquiVM",
    "manifestFile": "lake-manifest.json",
    "inputRev": "lean-4.36",

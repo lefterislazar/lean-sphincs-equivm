@@ -111,9 +111,9 @@ reading aid for the model as well as for the contract.
   this model of the EVM.
 - **The statement:**
   - upstream's `Spec.lean`;
-  - `Call.lean`, meaning `Call.decode?`, `Call.accepts`, `Call.output`, and `keccakF` and `run`,
-    which are copied from upstream's tests because that module cannot be imported here
-    (section 2 of HANDOFF);
+  - `Call.lean`, meaning `Call.decode?`, `Call.accepts` and `Call.output`, which are written
+    here, and upstream's `Tests.Spec.run`, which runs the model over Keccak-f[1600] and which
+    `Call.lean` imports from upstream's tests;
   - the bytecode itself, `Bytecode.lean` and `CreationBytecode.lean`, generated from the
     compiler's output. The checks below tie these to the pinned sources.
 
@@ -144,13 +144,11 @@ The model is upstream's specification of the scheme, `formal/Scheme/Spec.lean`, 
 security proof is about. Its `verify` is a computation that calls a permutation. The theorem runs
 it over Keccak-f[1600].
 
-The model is not copied. `lakefile.toml` requires upstream's `formal/` package (`leansphincs`) at
-the commit of the contract, and the proof imports its modules (`Scheme.Spec`) on Lean 4.36. That
-is the toolchain of both upstream and EquiVM's `lean-4.36` branch.
-
-The only copies are `keccakF` and `run` in `LeanSphincs/Call.lean`, which upstream defines in its
-tests. EquiVM's `Tests` library claims every module under `Tests`, so upstream's `Tests.Spec`
-cannot be imported here.
+Nothing of upstream is copied. `lakefile.toml` requires upstream's `formal/` package
+(`leansphincs`) at the commit of the contract, and the proof imports its modules on Lean 4.36: the
+model (`Scheme.Spec`), and the Keccak-f[1600] oracle and `run` that upstream's known-answer tests
+use (`Tests.Spec.keccakF`, `Tests.Spec.run`). Building `Tests.Spec` also runs those tests
+(`#guard`). Lean 4.36 is the toolchain of both upstream and EquiVM's `lean-4.36` branch.
 
 ## How the proof goes
 

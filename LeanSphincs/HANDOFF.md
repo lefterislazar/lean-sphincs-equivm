@@ -190,8 +190,8 @@ bytes that must be zero, and a bit of the key, of the message and of each part o
 A case passes when the EVM run, the model and the outcome the case states agree; on a successful
 run the accounts are compared too.
 
-Upstream's own known-answer tests of the model (`formal/Tests/`) are built in upstream's repository:
-here EquiVM's `Tests` library claims every module under `Tests`, so they cannot be built or imported.
+Upstream's own known-answer tests of the model (`formal/Tests/Spec.lean`, `#guard`s on vectors of
+the Python reference) are built here too: `Call.lean` imports `Tests.Spec` for `run`.
 
 ## 6. For the proving session
 
@@ -201,7 +201,7 @@ word arithmetic on `Call.decode?`. Then `leanSphincsCreation_deploys`. Then the 
 before their callers: `chain`, then `wots`; `fors`; `path5` and `path20`; main.
 `KeccakBridge.lean` is independent of all of them.
 
-**The model run over Keccak-f.** `Call.run x` is `Id.run (simulateQ Call.keccakF x)`. VCVio has
+**The model run over Keccak-f.** `Tests.Spec.run x` is `Id.run (simulateQ Tests.Spec.keccakF x)`. VCVio has
 `simulateQ_pure`, `simulateQ_bind`, `simulateQ_map`, `simulateQ_ite` and `simulateQ_list_mapM`
 (`VCVio/OracleComp/SimSemantics/SimulateQ.lean`); `foldlM` has no lemma there. A first file
 should give each function of `Spec.lean` that `verify` uses a pure form, `run (f …) = f' …`,

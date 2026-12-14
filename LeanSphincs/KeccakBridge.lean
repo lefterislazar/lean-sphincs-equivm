@@ -318,27 +318,27 @@ theorem keccak256_eq (data : List UInt8) :
   rfl
 
 theorem run_bind {α β : Type} (x : Spec.Perm α) (f : α → Spec.Perm β) :
-    Call.run (x >>= f) = Call.run (f (Call.run x)) := by
-  simp only [Call.run, simulateQ_bind]; rfl
+    Tests.Spec.run (x >>= f) = Tests.Spec.run (f (Tests.Spec.run x)) := by
+  simp only [Tests.Spec.run, simulateQ_bind]; rfl
 
-theorem run_pure {α : Type} (a : α) : Call.run (pure a : Spec.Perm α) = a := by
-  simp [Call.run, simulateQ_pure]
+theorem run_pure {α : Type} (a : α) : Tests.Spec.run (pure a : Spec.Perm α) = a := by
+  simp [Tests.Spec.run, simulateQ_pure]
 
-theorem run_map {α β : Type} (x : Spec.Perm α) (f : α → β) : Call.run (f <$> x) = f (Call.run x) := by
-  simp only [Call.run, simulateQ_map]; rfl
+theorem run_map {α β : Type} (x : Spec.Perm α) (f : α → β) : Tests.Spec.run (f <$> x) = f (Tests.Spec.run x) := by
+  simp only [Tests.Spec.run, simulateQ_map]; rfl
 
-theorem run_query (s : Model.KeccakState) : Call.run (Model.queryPermutation s) = keccakF1600 s := by
-  simp [Call.run, Model.queryPermutation, Call.keccakF]
+theorem run_query (s : Model.KeccakState) : Tests.Spec.run (Model.queryPermutation s) = keccakF1600 s := by
+  simp [Tests.Spec.run, Model.queryPermutation, Tests.Spec.keccakF]
   rfl
 
 theorem run_absorbWith (k : ℕ) (st : State) (d : List UInt8) :
-    Call.run (absorbWith Model.queryPermutation padFirst k st d) = absorbP k st d := by
+    Tests.Spec.run (absorbWith Model.queryPermutation padFirst k st d) = absorbP k st d := by
   induction k generalizing st d with
   | zero => exact run_query _
   | succ k ih =>
     simp only [absorbWith]
     rw [run_bind, ih]
-    show absorbP k (Call.run (Model.queryPermutation _)) _ = _
+    show absorbP k (Tests.Spec.run (Model.queryPermutation _)) _ = _
     rw [run_query]; rfl
 
 end LeanSphincs.KB
@@ -355,7 +355,7 @@ theorem digestBytes_keccak256 (data : List UInt8) :
 
 /-- The scheme's hash, run over Keccak-f[1600], is evmlean's: the form the traces use. -/
 theorem run_keccak256 (data : Spec.Bytes) :
-    Call.run (Spec.keccak256 data) = (Ethereum.KEC ⟨data.toArray⟩).toList := by
+    Tests.Spec.run (Spec.keccak256 data) = (Ethereum.KEC ⟨data.toArray⟩).toList := by
   rw [← digestBytes_keccak256, Spec.keccak256, KB.run_map, KB.keccak256_eq]
   simp only [Keccak.keccak256With, Keccak.rate]
   rw [KB.run_bind, KB.run_absorbWith, KB.run_pure]
@@ -365,6 +365,6 @@ private def ramp (n : ℕ) : List UInt8 := (List.range n).map Nat.toUInt8
 
 #guard [0, 1, 3, 62, 82, 104, 120, 135, 136, 137, 271, 272, 273, 382, 400].all fun n ↦
   Keccak.digestBytes (Keccak.keccak256 (ramp n)) = (Ethereum.KEC ⟨(ramp n).toArray⟩).toList ∧
-  Call.run (Spec.keccak256 (ramp n)) = (Ethereum.KEC ⟨(ramp n).toArray⟩).toList
+  Tests.Spec.run (Spec.keccak256 (ramp n)) = (Ethereum.KEC ⟨(ramp n).toArray⟩).toList
 
 end LeanSphincs

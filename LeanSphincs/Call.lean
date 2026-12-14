@@ -1,4 +1,5 @@
 import Scheme.Spec
+import Tests.Spec
 
 /-!
 # A call of the verifier, according to the model
@@ -7,14 +8,15 @@ The model is leanSPHINCS as ethereum/lean-sphincs specifies it: `leanSphincs.Spe
 `formal/Scheme/Spec.lean`, a computation that calls a permutation `π`. This file says what a
 message to the contract does according to it, in three steps:
 
-* `run`: the model over Keccak-f[1600], the permutation of the EVM's `KECCAK256`;
+* `Tests.Spec.run`: the model over Keccak-f[1600], the permutation of the EVM's `KECCAK256`,
+  as upstream's known-answer tests (`formal/Tests/Spec.lean`) run it;
 * `decode?`: the arguments of `verify(bytes32 P, bytes32 root, bytes32 m0, bytes32 m1, bytes sig)`
   in the calldata, where the bytecode does not revert;
 * `accepts`: the word the bytecode returns for them, `Spec.verify` of the 40-byte key, the
   40-byte message and the signature, and `false` when a byte that must be zero is not.
 
 `call` composes them and `output` is the return data. Nothing here mentions the EVM: the file
-imports the model only, and `BytecodeModel.lean` states the theorem that links the two.
+imports upstream only, and `BytecodeModel.lean` states the theorem that links the two.
 
 `decode?` is written from the bytecode (pcs 0 to 168, `HANDOFF.md` section 3) and `accepts` from
 the contract's documentation and its last two lines; `VectorTest.lean` runs both against the
@@ -26,22 +28,6 @@ open OracleComp OracleSpec
 namespace LeanSphincs.Call
 
 open leanSphincs leanSphincs.Spec leanSphincs.Model
-
-/-! ### The model over Keccak-f[1600]
-
-`keccakF` and `run` are those of upstream's `formal/Tests/Spec.lean` (`Tests.Spec.keccakF`,
-`Tests.Spec.run`), which its known-answer tests run the scheme with. They are copied, not
-imported: EquiVM's `Tests` library (glob `Tests.+`) claims every module under `Tests`, so
-upstream's `Tests.Spec` cannot be imported next to EquiVM. -/
-
-/-- The model's oracles answered by Keccak-f[1600] (no coin and no inverse call is made). -/
-def keccakF : QueryImpl RandomPermutationOracles Id
-  | .inl n => (0 : Fin (n + 1))
-  | .inr (.forward x) => Keccak.keccakF1600 x
-  | .inr (.inverse y) => y
-
-/-- A computation of the scheme, run over Keccak-f[1600]. -/
-def run {α : Type} (x : Perm α) : α := Id.run (simulateQ keccakF x)
 
 /-! ### The calldata -/
 
@@ -91,7 +77,7 @@ zero, and then the answer is the model's. A signature of another length than `SI
 `Spec.verify` itself. -/
 def accepts (a : Args) : Bool :=
   zeros (a.P.drop N) && zeros (a.root.drop N) && zeros (a.m1.drop (MSG_LEN - 32)) &&
-    run (verify (a.P.take N ++ a.root.take N) (a.m0 ++ a.m1.take (MSG_LEN - 32)) a.sig)
+    Tests.Spec.run (verify (a.P.take N ++ a.root.take N) (a.m0 ++ a.m1.take (MSG_LEN - 32)) a.sig)
 
 /-- A message to the contract: `none` when it reverts, the `bool` it returns otherwise. -/
 def call (value : ℕ) (cd : ByteArray) : Option Bool := (decode? value cd).map accepts
