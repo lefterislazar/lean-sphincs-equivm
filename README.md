@@ -4,11 +4,6 @@ A machine-checked proof, with [EquiVM](https://github.com/argotorg/EquiVM), that
 verifier of [leanSPHINCS](https://github.com/ethereum/lean-sphincs) computes what that
 repository's Lean specification of the scheme says.
 
-This branch proves the verifier of [pull request 90](https://github.com/ethereum/lean-sphincs/pull/90)
-(`sphincs-160`), as merged into upstream's `main` at `b8baf1b`: hash values of 20 bytes, 17 FORS
-trees, 40 WOTS+C chains with digits summing to 375, layers of heights 5, 5 and 20, a 40-byte
-message and signatures of 6,772 bytes.
-
 **Status: proved.** The three theorems below are proved with no `sorry` and no axiom beyond Lean's
 three (`propext`, `Classical.choice`, `Quot.sound`). The proof uses no `native_decide` and no
 `bv_decide`. Writing the proof found no input on which the bytecode and the model differ.
@@ -37,28 +32,7 @@ the bytecode does one of three things:
   when the message carries value.
 - **It succeeds and returns one 32-byte word**, the ABI `bool` `Call.output b` with
   `b = Call.accepts a`. It leaves the accounts `σ` unchanged.
-
-`Call.accepts` ([LeanSphincs/Call.lean](LeanSphincs/Call.lean)) is
-
-```
-zeros (P.drop 20) && zeros (root.drop 20) && zeros (m1.drop 8) &&
-  leanSphincs.Spec.verify (P.take 20 ++ root.take 20) (m0 ++ m1.take 8) sig
-```
-
-It is run over Keccak-f[1600]. `leanSphincs.Spec.verify` is upstream's specification,
-`formal/Scheme/Spec.lean`, imported unchanged from the pinned commit. Upstream's security
-argument is about this same function. The contract packs the 20-byte key halves and the
-40-byte message into `bytes32` words, so the bytes that do not fit must be zero: the verifier
-returns `false` when one is not.
-
-`Call.decode?` is the decoding the entry code does, written as a definition and kept as part of
-the statement. Section 3 of [LeanSphincs/HANDOFF.md](LeanSphincs/HANDOFF.md) lists what it
-accepts:
-
-- the calldata size is checked as a signed word;
-- the signature's offset is not required to be the canonical one;
-- bytes may come after the signature.
-
+  
 ### The creation code deploys the runtime code
 
 ```lean
@@ -116,9 +90,6 @@ reading aid for the model as well as for the contract.
     (section 2 of HANDOFF);
   - the bytecode itself, `Bytecode.lean` and `CreationBytecode.lean`, generated from the
     compiler's output. The checks below tie these to the pinned sources.
-
-The rest is proved: the block summaries, which EquiVM generates as theorems and Lean checks, and
-the agreement of the model's Keccak-256 with the EVM's `KECCAK256` (`KeccakBridge.lean`).
 
 ## The bytecode
 
