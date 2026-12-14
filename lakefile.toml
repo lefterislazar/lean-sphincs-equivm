@@ -1,4 +1,4 @@
-name = "LeanSphincs"
+name = "lean-sphincs-equivm"
 version = "0.1.0"
 defaultTargets = ["LeanSphincs"]
 
