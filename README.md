@@ -1,16 +1,119 @@
-# leanSPHINCS verifier: the bytecode against the model
+# leanSPHINCS verifier: a readable specification, proved against the bytecode
 
-A machine-checked proof, with [EquiVM](https://github.com/argotorg/EquiVM), that the EVM
-verifier of [leanSPHINCS](https://github.com/ethereum/lean-sphincs) computes what that
-repository's Lean specification of the scheme says.
+The EVM verifier of [leanSPHINCS](https://github.com/ethereum/lean-sphincs),
+`evm/src/LeanSphincs.sol`, is one generated assembly block of about 680 lines: every hash chain
+and tree path unrolled, every value kept at a fixed offset of scratch memory. It is written to be
+cheap, not to be read.
 
-**Status: proved.** The three theorems below are proved with no `sorry` and no axiom beyond Lean's
-three (`propext`, `Classical.choice`, `Quot.sound`). The proof uses no `native_decide` and no
-`bv_decide`. Writing the proof found no input on which the bytecode and the model differ.
+This repository gives a version of it that is written to be read:
+[`LeanSphincs/Spec.lean`](LeanSphincs/Spec.lean), about 130 lines of Solidity-like code in
+[EquiVM](https://github.com/argotorg/EquiVM)'s Stele language. It has loops, byte strings and one
+internal function per step of the scheme. A machine-checked proof shows that the deployed
+bytecode refines it: every message to the contract ends as the specification says it does.
 
-## What is established
+**Status: proved.** The proof has no `sorry` and no axiom beyond Lean's three (`propext`,
+`Classical.choice`, `Quot.sound`), and uses no `native_decide` and no `bv_decide`. Writing it
+found no input on which the bytecode, the specification and the scheme's model differ.
 
-### The runtime code computes the model's verdict
+## The specification
+
+`SteleSpec.contract` is a contract with a constructor and one external function, `verify`, built
+from eight internal functions:
+
+| Function | What it computes | Function of the model (`formal/Scheme/Spec.lean`) |
+|---|---|---|
+| `adrs` | the 22-byte hash address: layer, tree, type, key pair and two words | `Spec.adrs` |
+| `th` | the tweakable hash: the first 20 bytes of `keccak256(P ‖ address ‖ x)` | `Spec.th` |
+| `chain` | a WOTS chain, from position `start` to its end | `Spec.chain` |
+| `wotsPk` | the one-time public key a WOTS+C signature gives, or `""` when its digits do not sum to 375 | `Spec.wotsPkFromSig` |
+| `climb` | the root above a leaf, from its authentication path | `Spec.climb` |
+| `forsRoot`, `forsPk` | the root of one FORS tree, and the FORS public key of 17 of them | `Spec.forsPkFromSig` |
+| `verifyLayer` | the root a layer of the hypertree reaches, or `""` | `Spec.verifyLayer` |
+| `verify` | the verdict for a public key, a 40-byte message and a signature | `Spec.verify` |
+
+Where the contract unrolls a chain into 15 inlined hashes, the specification has a loop:
+
+```solidity
+function chain(bytes memory P, uint256 layer, uint256 tree, uint256 leaf, uint256 i,
+    bytes memory value, uint256 start) internal returns (bytes memory) {
+  for (uint256 j = start; j < 15; j++) {
+    bytes memory a = adrs(layer, tree, 0, leaf, i, j);
+    bytes memory value = th(P, a, value);
+  }
+  return value;
+}
+```
+
+`verify` itself checks the bytes of the ABI words that must be zero and the signature's length,
+computes the digest, and then walks the scheme from the bottom up: FORS, then the three layers of
+the hypertree, then a comparison with the root.
+
+```solidity
+function verify(bytes32 P, bytes32 root, bytes32 m0, bytes32 m1, bytes calldata sig)
+    external returns (bool) {
+  if (uint256(P) % 2 ** 96 != 0 || uint256(root) % 2 ** 96 != 0
+      || uint256(m1) % 2 ** 192 != 0) {
+    return false;
+  }
+  if (sig.length != 6772) {
+    return false;
+  }
+  bytes memory Pk = bytes(bytes20(P));
+  uint256 d = uint256(keccak256(bytes.concat(sig[0:20], Pk, bytes20(root),
+    "\x00\x12leanSPHINCS:160-v1", m0, bytes8(m1))));
+  uint256 index = d / 2 ** 48 % 2 ** 25 * 32 + d / 2 ** 40 % 32;
+  bytes memory M = forsPk(Pk, index / 32, index % 32, d / 2 ** 80, sig[20:3760]);
+  bytes memory M = verifyLayer(Pk, index, 0, M, sig[3760:4664]);
+  if (M.length == 0) {
+    return false;
+  }
+  bytes memory M = verifyLayer(Pk, index, 1, M, sig[4664:5568]);
+  if (M.length == 0) {
+    return false;
+  }
+  bytes memory M = verifyLayer(Pk, index, 2, M, sig[5568:6772]);
+  return M == bytes(bytes20(root));
+}
+```
+
+The specification's configuration (`SteleSpec.config`) also fixes the contract's interface:
+arguments are decoded as solc 0.8 decodes calldata, so malformed calldata reverts, and the
+constructor rejects value.
+
+## What is proved
+
+```lean
+theorem contract_refines :
+    contractRefinement SteleSpec.config leanSphincsCreationBytecode SteleSpec.contract
+```
+
+`contractRefinement` is EquiVM's notion of refinement, at every supported fork.
+The contract deployed from the pinned creation code, given any message in any world state with
+any amount of gas, either runs out of gas or ends as a run of the specification does:
+
+- on success, with the same return data and the same accounts;
+- with a revert, when the specification reverts, finds no function for the selector, or cannot
+  decode the arguments.
+
+The theorem gives no gas bound: it says what the code computes when it finishes, not that a given
+gas limit is enough.
+
+Neither the statement nor the specification mentions memory offsets, unrolled code or the
+contract's assembly. To know what the bytecode does, it is enough to read `Spec.lean`.
+
+### The specification is the scheme's model
+
+Each internal function of the specification is proved to return what the corresponding function
+of upstream's model returns, through the model's pure forms of `Pure.lean` (`SteleFuns.lean`,
+`SteleVerify.lean`: `chain_returns`,
+`wotsPk_returns`, `climb_returns`, `forsPk_returns`, `verifyLayer_returns`, `verify_runs`). The
+model is the one upstream's security proof is about, so the specification is also a readable,
+executable account of that model, with the bytes the EVM sees.
+
+### How it is proved
+
+The refinement is proved through the model, using two theorems about the bytecode that this
+repository proved first.
 
 ```lean
 theorem leanSphincsBytecode_model {σ σ₀ A I} {g : UInt256}
@@ -19,23 +122,7 @@ theorem leanSphincsBytecode_model {σ σ₀ A I} {g : UInt256}
       match Call.call I.weiValue.toNat I.calldata with
       | some b => ∃ g' A', Ξ fork σ σ₀ g A I = .ok (.success (σ, g', A') (Call.output b))
       | none => ∃ g' o, Ξ fork σ σ₀ g A I = .ok (.revert g' o)
-```
 
-The theorem covers forks from Cancun to Osaka, every world state `σ`, every amount of gas `g` and every message
-`I` whose code is the pinned runtime bytecode. Executed by evmlean's `Ξ` (message execution),
-the bytecode does one of three things:
-
-- **It runs out of gas.** The theorem gives no gas bound. It says what the code computes when it
-  finishes, not that a given gas limit is enough.
-- **It reverts**, exactly when `Call.call` is `none`. That happens when the calldata is not an
-  ABI call of `verify(bytes32,bytes32,bytes32,bytes32,bytes)` as `Call.decode?` reads it, or
-  when the message carries value.
-- **It succeeds and returns one 32-byte word**, the ABI `bool` `Call.output b` with
-  `b = Call.accepts a`. It leaves the accounts `σ` unchanged.
-  
-### The creation code deploys the runtime code
-
-```lean
 theorem leanSphincsCreation_deploys {σ σ₀ A I} {g : UInt256} {tail : ByteArray}
     (hcode : I.code = leanSphincsCreationBytecode ++ tail) :
     Ξ fork σ σ₀ g A I = .error .OutOfGass ∨
@@ -44,52 +131,35 @@ theorem leanSphincsCreation_deploys {σ σ₀ A I} {g : UInt256} {tail : ByteArr
       else ∃ g' o, Ξ fork σ σ₀ g A I = .ok (.revert g' o)
 ```
 
-Followed by any bytes, the creation code either runs out of gas or returns exactly the runtime
-code above. It reverts if it is sent value.
+- `leanSphincsBytecode_model`: executed by evmlean's `Ξ`, the runtime code runs out of gas,
+  reverts exactly when `Call.call` is `none` (the calldata is not a call of `verify` as
+  `Call.decode?` reads it, or the message carries value), or returns the ABI `bool` of
+  `Call.accepts`, the model's verdict, leaving the accounts unchanged.
+- `leanSphincsCreation_deploys`: followed by any bytes, the creation code runs out of gas, returns
+  exactly the runtime code, or reverts if it is sent value.
 
-### The contract refines a Solidity-like specification
-
-```lean
-theorem contract_refines :
-    contractRefinement SteleSpec.config leanSphincsCreationBytecode SteleSpec.contract
-```
-
-`SteleSpec.contract` ([LeanSphincs/Spec.lean](LeanSphincs/Spec.lean)) is a compact Stele
-specification of the verifier, written in Solidity syntax: a constructor that rejects value and
-`verify`, with one internal function per function of the model (`adrs`, `th`, `chain`, `wotsPk`,
-`climb`, `forsRoot`, `forsPk`, `verifyLayer`). It has loops and byte strings where the contract's
-assembly unrolls everything into scratch memory, about 130 lines for the contract's 650.
-
-`contractRefinement` is EquiVM's notion of refinement at every supported fork. Deployed from the
-creation code, the contract's every message either runs out of gas or ends as a run of the
-specification does:
-
-- the same return data and the same accounts on success;
-- a revert when the specification reverts, finds no function for the selector, or cannot decode
-  the arguments with solc 0.8's calldata decoder.
-
-The proof goes through the model (`Refinement.lean`): `leanSphincsBytecode_model` gives the
-bytecode's outcome as `Call.call`, and the specification is shown to compute the same thing:
+`Refinement.lean` then shows that the specification computes the same thing as `Call.call`:
 
 - its decoder accepts the calldata exactly where `Call.decode?` does (`SteleDecode.lean`);
 - each internal function returns the model's value (`SteleFuns.lean`);
 - `verify`'s body returns `Call.accepts` and reverts on value (`SteleVerify.lean`).
 
-Each internal function of the specification thus equals the model's function, which makes it a
-reading aid for the model as well as for the contract.
+## What is trusted
 
-### What is trusted
+For `contract_refines`:
 
-- **Lean's kernel** and the three axioms above.
-- **evmlean's semantics of the EVM** (`Ξ` and the instructions it runs). Both theorems are about
-  this model of the EVM.
-- **The statement:**
-  - upstream's `Spec.lean`;
-  - `Call.lean`, meaning `Call.decode?`, `Call.accepts` and `Call.output`, which are written
-    here, and upstream's `Tests.Spec.run`, which runs the model over Keccak-f[1600] and which
-    `Call.lean` imports from upstream's tests;
-  - the bytecode itself, `Bytecode.lean` and `CreationBytecode.lean`, generated from the
-    compiler's output. The checks below tie these to the pinned sources.
+- **Lean's kernel** and the three axioms above;
+- **evmlean's semantics of the EVM** (`Ξ` and the instructions it runs);
+- **Stele's semantics** and EquiVM's definition of `contractRefinement`, including its model of
+  solc 0.8's calldata decoder;
+- **the specification**, `Spec.lean`;
+- **the bytecode**, `Bytecode.lean` and `CreationBytecode.lean`, generated from the compiler's
+  output. The checks below tie these to the pinned sources.
+
+`Call.lean` and upstream's model are not part of this statement: the proof goes through them, but
+a reader of `contract_refines` needs only the specification. They are the statement of the two
+bytecode theorems, together with upstream's `Tests.Spec.run`, which runs the model over
+Keccak-f[1600] and which `Call.lean` imports from upstream's tests.
 
 ## The bytecode
 
@@ -112,16 +182,10 @@ and the settings of upstream's `evm/foundry.toml`, the settings `forge build` us
 ## The model
 
 The model is upstream's specification of the scheme, `formal/Scheme/Spec.lean`, the one its
-security proof is about. Its `verify` is a computation that calls a permutation. The theorem runs
-it over Keccak-f[1600].
+security proof is about. Its `verify` is a computation that calls a permutation. The bytecode
+theorem runs it over Keccak-f[1600].
 
-Nothing of upstream is copied. `lakefile.toml` requires upstream's `formal/` package
-(`leansphincs`) at the commit of the contract, and the proof imports its modules on Lean 4.36: the
-model (`Scheme.Spec`), and the Keccak-f[1600] oracle and `run` that upstream's known-answer tests
-use (`Tests.Spec.keccakF`, `Tests.Spec.run`). Building `Tests.Spec` also runs those tests
-(`#guard`). Lean 4.36 is the toolchain of both upstream and EquiVM's `lean-4.36` branch.
-
-## How the proof goes
+## How the bytecode proof goes
 
 `BytecodeModel.lean` joins four traces. Each composes EquiVM's per-block summaries of the
 bytecode.
@@ -157,11 +221,11 @@ remainder. It sums the digits in SIMD-within-a-register lanes, where the model s
 
 | Path | Content |
 |---|---|
-| `LeanSphincs/Call.lean` | a call of the verifier according to the model: the statement's definitions |
+| `LeanSphincs/Spec.lean` | the specification, `SteleSpec.contract` and `SteleSpec.config` |
+| `LeanSphincs/Refinement.lean` | `contract_refines`, with `SteleCommon.lean`, `SteleFuns.lean`, `SteleVerify.lean`, `SteleDecode.lean` |
+| `LeanSphincs/Call.lean` | a call of the verifier according to the model: the definitions of the bytecode theorems' statement |
 | `LeanSphincs/BytecodeModel.lean` | `leanSphincsBytecode_model` |
 | `LeanSphincs/Constructor.lean` | `leanSphincsCreation_deploys` |
-| `LeanSphincs/Spec.lean` | the Stele specification `SteleSpec.contract` |
-| `LeanSphincs/Refinement.lean` | `contract_refines`, with `SteleCommon.lean`, `SteleFuns.lean`, `SteleVerify.lean`, `SteleDecode.lean` |
 | `LeanSphincs/Entry.lean`, `Body.lean` | the entry code and the body |
 | `LeanSphincs/TraceMain.lean`, `TraceWots.lean`, `TraceChain.lean`, `TraceFors.lean`, `TracePath.lean` | one trace per routine |
 | `LeanSphincs/Pure.lean`, `KeccakBridge.lean`, `ModelFacts.lean` | the model's side: pure forms, Keccak, list facts |
@@ -194,5 +258,3 @@ python3 .lake/packages/EquiVM/scripts/scaffold.py check \
 lake env lean --run LeanSphincs/VectorTest.lean       # the bytecode against the model, 5 minutes
 ```
 
-Upstream's known-answer tests of the model (`formal/Tests/`) run in upstream's repository, with
-`lake build` in its `formal/`.
