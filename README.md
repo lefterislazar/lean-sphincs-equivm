@@ -11,9 +11,16 @@ This repository gives a version of it that is written to be read:
 internal function per step of the scheme. A machine-checked proof shows that the deployed
 bytecode refines it: every message to the contract ends as the specification says it does.
 
-**Status: proved.** The proof has no `sorry` and no axiom beyond Lean's three (`propext`,
-`Classical.choice`, `Quot.sound`), and uses no `native_decide` and no `bv_decide`. Writing it
-found no input on which the bytecode, the specification and the scheme's model differ.
+Underneath, the repository also proves that the bytecode computes upstream's Lean model of the
+scheme (`formal/Scheme/Spec.lean`, the one its security proof is about): the runtime
+code returns the model's verdict on every call it does not reject, and the creation code deploys
+exactly that runtime code. The refinement is proved through this result, and each function of
+the readable specification is proved equal to its counterpart in the model.
+
+**Status: proved.** The three theorems have no `sorry` and no axiom beyond Lean's three
+(`propext`, `Classical.choice`, `Quot.sound`), and their proofs use no `native_decide` and no
+`bv_decide`. Writing them found no input on which the bytecode, the specification and the
+scheme's model differ.
 
 ## The specification
 
