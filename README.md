@@ -41,8 +41,15 @@ from eight internal functions:
 Where the contract unrolls a chain into 15 inlined hashes, the specification has a loop:
 
 ```solidity
-function chain(bytes memory P, uint256 layer, uint256 tree, uint256 leaf, uint256 i,
-    bytes memory value, uint256 start) internal returns (bytes memory) {
+function chain(
+  bytes memory P,
+  uint256 layer,
+  uint256 tree,
+  uint256 leaf,
+  uint256 i,
+  bytes memory value,
+  uint256 start
+) internal returns (bytes memory) {
   for (uint256 j = start; j < 15; j++) {
     bytes memory a = adrs(layer, tree, 0, leaf, i, j);
     bytes memory value = th(P, a, value);
@@ -56,19 +63,38 @@ computes the digest, and then walks the scheme from the bottom up: FORS, then th
 the hypertree, then a comparison with the root.
 
 ```solidity
-function verify(bytes32 P, bytes32 root, bytes32 m0, bytes32 m1, bytes calldata sig)
-    external returns (bool) {
-  if (uint256(P) % 2 ** 96 != 0 || uint256(root) % 2 ** 96 != 0
+function verify(
+  bytes32 P,
+  bytes32 root,
+  bytes32 m0,
+  bytes32 m1,
+  bytes calldata sig
+) external returns (bool) {
+  -- `P` and `root` hold 20 bytes and `m1` holds 8: their low 12, 12 and 24 bytes must be zero.
+  if (uint256(P) % 2 ** 96 != 0
+      || uint256(root) % 2 ** 96 != 0
       || uint256(m1) % 2 ** 192 != 0) {
     return false;
   }
   if (sig.length != 6772) {
     return false;
   }
+
   bytes memory Pk = bytes(bytes20(P));
-  uint256 d = uint256(keccak256(bytes.concat(sig[0:20], Pk, bytes20(root),
-    "\x00\x12leanSPHINCS:160-v1", m0, bytes8(m1))));
+  uint256 d = uint256(keccak256(bytes.concat(
+    sig[0:20],                       -- R
+    Pk,                              -- P
+    bytes20(root),                   -- root
+    "\x00\x12leanSPHINCS:160-v1",    -- FIPS 205's framing: 0x00, context length, context
+    m0,                              -- the message: 32 bytes
+    bytes8(m1)                       -- and 8 more
+  )));
+
+  -- `index` is a leaf of the hypertree: 25 bits of `d` pick the tree of the bottom layer and
+  -- 5 bits the leaf in it. `d / 2 ** 80` holds the 17 FORS indices.
   uint256 index = d / 2 ** 48 % 2 ** 25 * 32 + d / 2 ** 40 % 32;
+
+  -- After `R`, the signature holds FORS at 20 and layers 0, 1 and 2 at 3760, 4664 and 5568.
   bytes memory M = forsPk(Pk, index / 32, index % 32, d / 2 ** 80, sig[20:3760]);
   bytes memory M = verifyLayer(Pk, index, 0, M, sig[3760:4664]);
   if (M.length == 0) {
