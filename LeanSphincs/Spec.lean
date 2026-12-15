@@ -43,20 +43,45 @@ def contract : ContractDecl := solidity% contract LeanSphincs {
   constructor() { }
 
   -- The address of FIPS 205 (`ADRSc`): layer, tree, type, key pair and two words.
-  function adrs(uint256 layer, uint256 tree, uint256 typ, uint256 keypair, uint256 word2,
-      uint256 word3) internal returns (bytes memory) {
-    return bytes.concat(bytes1(uint8(layer)), bytes8(uint64(tree)), bytes1(uint8(typ)),
-      bytes4(uint32(keypair)), bytes4(uint32(word2)), bytes4(uint32(word3)));
+  -- The types used: 0 a chain step, 1 a WOTS key, 2 a tree node, 3 a FORS tree node,
+  -- 4 the FORS roots, 7 the WOTS+C encoding.
+  function adrs(
+    uint256 layer,
+    uint256 tree,
+    uint256 typ,
+    uint256 keypair,
+    uint256 word2,
+    uint256 word3
+  ) internal returns (bytes memory) {
+    return bytes.concat(
+      bytes1(uint8(layer)),
+      bytes8(uint64(tree)),
+      bytes1(uint8(typ)),
+      bytes4(uint32(keypair)),
+      bytes4(uint32(word2)),
+      bytes4(uint32(word3))
+    );
   }
 
   -- The tweakable hash: the first 20 bytes of `keccak256(P ‖ address ‖ x)`.
-  function th(bytes memory P, bytes memory a, bytes memory x) internal returns (bytes memory) {
+  function th(
+    bytes memory P,
+    bytes memory a,
+    bytes memory x
+  ) internal returns (bytes memory) {
     return bytes(bytes20(keccak256(bytes.concat(P, a, x))));
   }
 
   -- The chain `i` of a one-time key, from position `start` to its end.
-  function chain(bytes memory P, uint256 layer, uint256 tree, uint256 leaf, uint256 i,
-      bytes memory value, uint256 start) internal returns (bytes memory) {
+  function chain(
+    bytes memory P,
+    uint256 layer,
+    uint256 tree,
+    uint256 leaf,
+    uint256 i,
+    bytes memory value,
+    uint256 start
+  ) internal returns (bytes memory) {
     for (uint256 j = start; j < 15; j++) {
       bytes memory a = adrs(layer, tree, 0, leaf, i, j);
       bytes memory value = th(P, a, value);
@@ -66,8 +91,16 @@ def contract : ContractDecl := solidity% contract LeanSphincs {
 
   -- The one-time key that `sig` (a counter and 40 chain values) signs `M` under, or the empty
   -- string when the digits of `M` and the counter do not sum to 375.
-  function wotsPk(bytes memory P, uint256 layer, uint256 tree, uint256 leaf, bytes memory M,
-      bytes memory sig) internal returns (bytes memory) {
+  function wotsPk(
+    bytes memory P,
+    uint256 layer,
+    uint256 tree,
+    uint256 leaf,
+    bytes memory M,
+    bytes memory sig
+  ) internal returns (bytes memory) {
+    -- `sig[0:4]` is the counter. `h / 2 ** (252 - 4 * i) % 16` is digit `i` of `h`: 4 bits
+    -- each, digit 0 in the highest bits.
     bytes memory e = adrs(layer, tree, 7, leaf, 0, 0);
     uint256 h = uint256(keccak256(bytes.concat(P, e, M, sig[0:4])));
     uint256 sum = 0;
@@ -77,12 +110,22 @@ def contract : ContractDecl := solidity% contract LeanSphincs {
     if (sum != 375) {
       return "";
     }
+
+    -- Chain `i` starts from the 20-byte value `sig[4 + 20 * i : 24 + 20 * i]` at its digit.
     bytes memory ends = "";
     for (uint256 i = 0; i < 40; i++) {
-      bytes memory tip = chain(P, layer, tree, leaf, i, sig[4 + 20 * i : 24 + 20 * i],
-        h / 2 ** (252 - 4 * i) % 16);
+      bytes memory tip = chain(
+        P,
+        layer,
+        tree,
+        leaf,
+        i,
+        sig[4 + 20 * i : 24 + 20 * i],
+        h / 2 ** (252 - 4 * i) % 16
+      );
       ends = bytes.concat(ends, tip);
     }
+
     bytes memory k = adrs(layer, tree, 1, leaf, 0, 0);
     bytes memory pk = th(P, k, ends);
     return pk;
@@ -91,14 +134,31 @@ def contract : ContractDecl := solidity% contract LeanSphincs {
   -- The root above `value`, the node `index` at the bottom of a tree, from its siblings `path`.
   -- The node at height `z` and offset `i` has the address `(layer, tree, typ, kp, z,
   -- c · 2^(height - z) + i)`: `c = 0` in the hypertree, the FORS tree's number in FORS.
-  function climb(bytes memory P, uint256 layer, uint256 tree, uint256 typ, uint256 kp, uint256 c,
-      bytes memory value, uint256 index, bytes memory path) internal returns (bytes memory) {
+  function climb(
+    bytes memory P,
+    uint256 layer,
+    uint256 tree,
+    uint256 typ,
+    uint256 kp,
+    uint256 c,
+    bytes memory value,
+    uint256 index,
+    bytes memory path
+  ) internal returns (bytes memory) {
     uint256 height = path.length / 20;
     for (uint256 z = 0; z < height; z++) {
       bytes memory sibling = path[20 * z : 20 * z + 20];
-      bytes memory a = adrs(layer, tree, typ, kp, z + 1,
-        c * 2 ** (height - z - 1) + index / 2 ** (z + 1));
-      bytes memory pair = index / 2 ** z % 2 == 0 ? bytes.concat(value, sibling)
+      bytes memory a = adrs(
+        layer,
+        tree,
+        typ,
+        kp,
+        z + 1,
+        c * 2 ** (height - z - 1) + index / 2 ** (z + 1)
+      );
+      -- Bit `z` of `index` is 0 when the node is a left child.
+      bytes memory pair = index / 2 ** z % 2 == 0
+        ? bytes.concat(value, sibling)
         : bytes.concat(sibling, value);
       bytes memory value = th(P, a, pair);
     }
@@ -106,8 +166,16 @@ def contract : ContractDecl := solidity% contract LeanSphincs {
   }
 
   -- The root of FORS tree `c`, whose secret `s` and path are `opening`.
-  function forsRoot(bytes memory P, uint256 tree, uint256 leaf, uint256 s, bytes memory opening,
-      uint256 c) internal returns (bytes memory) {
+  function forsRoot(
+    bytes memory P,
+    uint256 tree,
+    uint256 leaf,
+    uint256 s,
+    bytes memory opening,
+    uint256 c
+  ) internal returns (bytes memory) {
+    -- `opening[0:20]` is the secret and `opening[20:220]` its 10 siblings. `c * 1024 + s` is
+    -- the secret's position across the 17 trees of 1,024 leaves.
     bytes memory a = adrs(0, tree, 3, leaf, 0, c * 1024 + s);
     bytes memory h = th(P, a, opening[0:20]);
     bytes memory root = climb(P, 0, tree, 3, leaf, c, h, s, opening[20:220]);
@@ -115,12 +183,25 @@ def contract : ContractDecl := solidity% contract LeanSphincs {
   }
 
   -- The FORS key of the leaf `(tree, leaf)`; the 17 indices are the 10-bit fields of `bits`.
-  function forsPk(bytes memory P, uint256 tree, uint256 leaf, uint256 bits, bytes memory sig)
-      internal returns (bytes memory) {
+  function forsPk(
+    bytes memory P,
+    uint256 tree,
+    uint256 leaf,
+    uint256 bits,
+    bytes memory sig
+  ) internal returns (bytes memory) {
+    -- `bits / 2 ** (166 - 10 * c) % 1024` is index `c`: 10 bits each, index 0 in the highest
+    -- bits. `sig[220 * c : 220 * c + 220]` is the opening of tree `c`.
     bytes memory roots = "";
     for (uint256 c = 0; c < 17; c++) {
-      bytes memory root = forsRoot(P, tree, leaf, bits / 2 ** (166 - 10 * c) % 1024,
-        sig[220 * c : 220 * c + 220], c);
+      bytes memory root = forsRoot(
+        P,
+        tree,
+        leaf,
+        bits / 2 ** (166 - 10 * c) % 1024,
+        sig[220 * c : 220 * c + 220],
+        c
+      );
       roots = bytes.concat(roots, root);
     }
     bytes memory a = adrs(0, tree, 4, leaf, 0, 0);
@@ -130,8 +211,15 @@ def contract : ContractDecl := solidity% contract LeanSphincs {
 
   -- The root of the tree of `layer` that the layer's signature reaches from `M`, or the empty
   -- string. The layers below have heights 5 and 5, and the height of this one is its path's.
-  function verifyLayer(bytes memory P, uint256 index, uint256 layer, bytes memory M,
-      bytes memory sig) internal returns (bytes memory) {
+  function verifyLayer(
+    bytes memory P,
+    uint256 index,
+    uint256 layer,
+    bytes memory M,
+    bytes memory sig
+  ) internal returns (bytes memory) {
+    -- `sig[0:804]` is the counter and the 40 chain values (4 + 40 · 20 bytes); the rest is the
+    -- path, 20 bytes per level.
     uint256 height = (sig.length - 804) / 20;
     uint256 e = index / 2 ** (5 * layer);
     uint256 tree = e / 2 ** height;
@@ -144,19 +232,38 @@ def contract : ContractDecl := solidity% contract LeanSphincs {
     return root;
   }
 
-  function verify(bytes32 P, bytes32 root, bytes32 m0, bytes32 m1, bytes calldata sig)
-      external returns (bool) {
-    if (uint256(P) % 2 ** 96 != 0 || uint256(root) % 2 ** 96 != 0
+  function verify(
+    bytes32 P,
+    bytes32 root,
+    bytes32 m0,
+    bytes32 m1,
+    bytes calldata sig
+  ) external returns (bool) {
+    -- `P` and `root` hold 20 bytes and `m1` holds 8: their low 12, 12 and 24 bytes must be zero.
+    if (uint256(P) % 2 ** 96 != 0
+        || uint256(root) % 2 ** 96 != 0
         || uint256(m1) % 2 ** 192 != 0) {
       return false;
     }
     if (sig.length != 6772) {
       return false;
     }
+
     bytes memory Pk = bytes(bytes20(P));
-    uint256 d = uint256(keccak256(bytes.concat(sig[0:20], Pk, bytes20(root),
-      "\x00\x12leanSPHINCS:160-v1", m0, bytes8(m1))));
+    uint256 d = uint256(keccak256(bytes.concat(
+      sig[0:20],                       -- R
+      Pk,                              -- P
+      bytes20(root),                   -- root
+      "\x00\x12leanSPHINCS:160-v1",    -- FIPS 205's framing: 0x00, context length, context
+      m0,                              -- the message: 32 bytes
+      bytes8(m1)                       -- and 8 more
+    )));
+
+    -- `index` is a leaf of the hypertree: 25 bits of `d` pick the tree of the bottom layer and
+    -- 5 bits the leaf in it. `d / 2 ** 80` holds the 17 FORS indices.
     uint256 index = d / 2 ** 48 % 2 ** 25 * 32 + d / 2 ** 40 % 32;
+
+    -- After `R`, the signature holds FORS at 20 and layers 0, 1 and 2 at 3760, 4664 and 5568.
     bytes memory M = forsPk(Pk, index / 32, index % 32, d / 2 ** 80, sig[20:3760]);
     bytes memory M = verifyLayer(Pk, index, 0, M, sig[3760:4664]);
     if (M.length == 0) {
